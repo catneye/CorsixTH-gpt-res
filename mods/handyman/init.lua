@@ -46,8 +46,15 @@ api.hooks.register("humanoid.use_object_animation", function(anim_table, object,
   end
 
   local object_id = object.object_type.id
+  local orientation = object.object_type.orientations[object.direction]
+  local handyman_position = orientation and orientation.handyman_position
   api.log("use_object hook: object=" .. tostring(object_id) ..
-    ", phase=" .. tostring(phase))
+    ", direction=" .. tostring(object.direction) ..
+    ", phase=" .. tostring(phase) ..
+    ", object_tile=(" .. tostring(object.tile_x) .. "," .. tostring(object.tile_y) .. ")" ..
+    ", handyman_tile=(" .. tostring(humanoid.tile_x) .. "," .. tostring(humanoid.tile_y) .. ")" ..
+    ", handyman_position=" .. tostring(handyman_position and handyman_position[1]) ..
+    "," .. tostring(handyman_position and handyman_position[2]))
 
   local anims = TheApp.animation_manager.anims
 
