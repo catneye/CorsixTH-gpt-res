@@ -210,6 +210,9 @@ def build():
         "gpt_handyman_repair_hair_restorer", source_ranges["repair-hair-restorer-north"], ("north",)
     ))
     animations.append((
+        "gpt_handyman_repair_scanner", source_ranges["repair-hair-restorer-north"], ("north",)
+    ))
+    animations.append((
         "gpt_handyman_repair_operating_table", source_ranges["repair-operating-table"], ("east",)
     ))
     animations.append((
