@@ -124,7 +124,6 @@ api.hooks.register("humanoid.use_object_animation", function(anim_table, object,
     anim_table.Handyman = {
       repair,
       object_visible = true,
-      mirror = true,
     }
     TheApp.animation_manager:setStaffMarker(repair, {-3, -3, "px"})
     api.log("custom scanner repair assigned: " .. tostring(repair))
