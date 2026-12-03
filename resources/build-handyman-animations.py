@@ -148,6 +148,7 @@ def build():
         ("walk-back", "walk-back.svg", 6),
         ("sweep", "sweep.svg", 6),
         ("repair-cardio", "repair-cardio.svg", 6),
+        ("repair-hair-restorer-north", "repair-hair-restorer-north.svg", 6),
         ("repair-cardio-finish", "repair-cardio-finish.svg", 4),
         ("door", "door.svg", 8),
         ("swing-door", "swing-door.svg", 8),
@@ -205,7 +206,7 @@ def build():
         "gpt_handyman_repair_inflator", source_ranges["repair-cardio"], ("east",)
     ))
     animations.append((
-        "gpt_handyman_repair_hair_restorer", source_ranges["repair-cardio"], ("east",)
+        "gpt_handyman_repair_hair_restorer", source_ranges["repair-hair-restorer-north"], ("north",)
     ))
     animations.append((
         "gpt_handyman_repair_cardio_finish", source_ranges["repair-cardio-finish"], ("east",)
