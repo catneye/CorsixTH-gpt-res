@@ -120,7 +120,7 @@ api.hooks.register("humanoid.use_object_animation", function(anim_table, object,
     api.log("custom inflator repair assigned: " .. tostring(repair))
 
   elseif object_id == "operating_table" and phase == 0 then
-    local _, repair = anims:getAnimations(32, "gpt_handyman_repair_cardio")
+    local repair = anims:getAnimations(32, "gpt_handyman_repair_hair_restorer")
     anim_table.Handyman = {
       repair,
       object_visible = true,
