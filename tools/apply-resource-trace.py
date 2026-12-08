@@ -107,13 +107,13 @@ def main():
     if backup.exists():
         sys.exit(f"Backup already exists: {backup}; inspect it before proceeding.")
     markers = (
-        '  cth_require("filesystem")\\n',
-        '  corsixth.require("filesystem")\\n',
+        '  cth_require("filesystem")\n',
+        '  corsixth.require("filesystem")\n',
     )
     matches = [(marker, source.count(marker)) for marker in markers]
     total_matches = sum(count for _, count in matches)
     if total_matches != 1:
-        expected = " or ".join(repr(marker.rstrip("\\n")) for marker, _ in matches)
+        expected = " or ".join(repr(marker.rstrip("\n")) for marker, _ in matches)
         sys.exit(
             f"Expected exactly one filesystem require line ({expected}); "
             "app.lua left unchanged."
@@ -121,7 +121,7 @@ def main():
     marker = next(marker for marker, count in matches if count == 1)
 
     backup.write_text(source, encoding="utf-8")
-    source = source.replace(marker, marker + BLOCK + "\\n", 1)
+    source = source.replace(marker, marker + BLOCK + "\n", 1)
     path.write_text(source, encoding="utf-8")
     print(f"Instrumented: {path}")
     print(f"Backup:       {backup}")
