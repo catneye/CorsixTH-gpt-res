@@ -210,3 +210,18 @@ The current resource branch already follows the safer single-file arrangement fo
 - the builder writes CTHG `SP` blocks with RGBA sprite data, `FR` frame blocks, and `CA` named groups.
 
 Thus the current Handyman CTHG pipeline is a useful prototype for the standalone animation profile and avoids multiple custom-sheet allocations in one animation-manager load. The generated CTHG file is a build artifact and is not present in the GitHub tree; the script and its source SVGs are the tracked inputs. The build script's configured frame/animation set should be treated as the current source of truth, not older runtime log counts.
+
+
+### Existing static-art build tools
+
+The engine repository already contains a legacy-compatible static sprite-sheet pipeline under `CorsixTH/Bitmap`:
+- `mksheet.lua` combines indexed BMP source sprites into `.tab` / `.dat` files for `Graphics:loadSpriteTable()`;
+- `lib_spritesheet.lua` writes the six-byte TAB records and encodes the DAT chunks; the current writer supports complex chunk encoding (the simple encoder is still TODO);
+- `mksheet.lua` enforces a maximum sprite width and height of 255 pixels and its supported spec currently requires `complex = true` and `rnc = false`;
+- `mkraw.lua` converts one BMP to raw `.dat` plus `.pal`;
+- `mkfont.lua` builds bitmap font TAB/DAT/PAL files from a glyph grid;
+- menu backgrounds can be supplied directly as PNG files using the `mainmenu_<id>_<width>_<height>.png` naming convention.
+
+The static replacement pipeline therefore does not need a new native sprite-table format. It can reuse CorsixTH's own build tools, provided each source BMP is indexed against the palette selected when the resulting sheet is loaded. `Graphics:loadSpriteTable()` defaults to the cached `MPalette.dat` unless a specific palette is supplied. Palette generation/selection must be an explicit part of the asset build, not an assumption that the BMP's palette is automatically embedded in the TAB/DAT output.
+
+The upstream `Bitmap/readme.md`, `mksheet.lua`, `lib_spritesheet.lua`, `mkraw.lua`, and `mkfont.lua` are the source references for this pipeline.
