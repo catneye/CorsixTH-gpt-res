@@ -147,3 +147,5 @@ This is source-level implementation only. The generated CTHG binaries and all st
 
 
 - The standalone manifest supports font_mode=builtin (default) or bitmap. builtin reuses the CorsixTH-embedded CP437 font sheet for all loadFontAndSpriteTable() roles, so the pack does not need any QData/Font*.DAT/.TAB files. bitmap mode retains the replacement QData font-sheet path and requires the complete runtime font list.
+
+- strings_mode=lua replaces the Lang-0.dat read in Strings:load() with the pack-owned Lua/standalone_strings.lua table. The first table contains placeholders matching the legacy numeric sections; it is a bootstrap data set, not final authored text.
