@@ -321,8 +321,15 @@ def main() -> None:
     for name, size in {**DATA_SHEETS, **QDATA_SHEETS}.items():
         output_dir = "Data" if name in DATA_SHEETS else "QData"
         spec_path = write_sheet_spec(name, size, output_dir)
-        subprocess.run([lua, str(MKSHEET), str(spec_path)],
-                       cwd=SOURCE_DIR, check=True)
+        # mksheet.lua only defines makeSheet(); load it and invoke it
+        # explicitly. Its helper modules live beside the script.
+        bitmap_dir = MKSHEET.parent
+        lua_command = (
+            "package.path = " + repr(str(bitmap_dir / "?.lua") + ";") + " .. package.path; "
+            "dofile(" + repr(str(MKSHEET)) + "); "
+            "makeSheet(" + repr(str(spec_path)) + ")"
+        )
+        subprocess.run([lua, "-e", lua_command], cwd=SOURCE_DIR, check=True)
         generated.append(name)
 
     missing = []
