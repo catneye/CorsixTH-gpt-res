@@ -197,3 +197,25 @@ files can be resolved from the pack's Campaigns/ and Levels/ roots without requi
 both directories to exist in every layout. These are source-level fixes; the runtime
 acceptance test remains pending.
 
+## 14. Current pack readiness gate (2026-12-08)
+
+The current repository tree contains only four files under
+`resources/standalone-pack/`:
+
+- `README.md`;
+- `Graphics/file_mapping.txt`;
+- `Graphics/build/legacy-animation-index.cthg`;
+- `Lua/standalone_strings.lua`.
+
+The manifest itself, the standalone Handyman CTHG binary, Data/QData static sheets and
+palettes, and the default campaign/map are not yet present in the pack tree. The
+validator therefore cannot pass, and launching the game in standalone mode now would
+only produce an expected incomplete-pack error. Do not spend a runtime launch on this
+state.
+
+The next launch checkpoint is after the first complete bootable slice exists: manifest,
+required static resources/palettes, both mapped CTHG binaries, standalone strings, and
+a minimal custom campaign with a valid map. That launch should be done with the original
+Theme Hospital directory unavailable, so it proves the standalone path rather than
+accidentally falling back to legacy data.
+
