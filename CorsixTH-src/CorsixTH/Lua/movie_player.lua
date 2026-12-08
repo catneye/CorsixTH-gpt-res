@@ -184,9 +184,10 @@ function MoviePlayer:init()
   self.moviePlayer = TH.moviePlayer()
   self.moviePlayer:setRenderer(self.video)
 
-  local lose_palette = self.app.gfx:getPalette("lose.pl8")
-  self.lose_font = self.app.gfx:loadFontAndSpriteTable("QData", "Font39v", false, lose_palette)
-  self.lose_font_narrow = self.app.gfx:loadFontAndSpriteTable("QData", "Font40v", false, lose_palette)
+  -- Find movies first. The lose-screen overlay is the only consumer of the
+  -- original bitmap fonts below; standalone packs without lose movies must
+  -- not acquire an otherwise unnecessary QData/Font39V/Font40V dependency.
+  -- These fonts are loaded lazily only when at least one lose movie exists.
 
   --find movies in Anims folder
   local fs = self.app.fs
@@ -217,6 +218,12 @@ function MoviePlayer:init()
         self.win_level_movie = fs:fileUri(movie)
       end
     end
+  end
+
+  if next(self.lose_movies) then
+    local lose_palette = self.app.gfx:getPalette("lose.pl8")
+    self.lose_font = self.app.gfx:loadFontAndSpriteTable("QData", "Font39v", false, lose_palette)
+    self.lose_font_narrow = self.app.gfx:loadFontAndSpriteTable("QData", "Font40v", false, lose_palette)
   end
 
   --find intro and demo movies
