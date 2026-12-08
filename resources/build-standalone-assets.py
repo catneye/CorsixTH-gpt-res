@@ -85,6 +85,20 @@ def check_lua(lua: str) -> None:
         "assert(file_mapping[1]=='build/legacy-animation-index.cthg', 'legacy CTHG mapping mismatch'); "
         "assert(file_mapping[2]=='build/handyman.cthg', 'handyman CTHG mapping mismatch'); "
         "assert(loadfile(" + json.dumps(str(campaign)) + "), 'default campaign is not valid Lua'); "
+        "local sep=package.config:sub(1,1); "
+        "local campaign_dir=" + json.dumps(str(campaign.parent)) + "; "
+        "dofile(" + json.dumps(str(campaign)) + "); "
+        "assert(type(levels)=='table' and #levels>0, 'default campaign has no levels'); "
+        "for _, name in ipairs(levels) do "
+        "assert(type(name)=='string' and name~='' and not name:find('..',1,true), 'invalid campaign level path'); "
+        "local p=campaign_dir..sep..name; "
+        "local f=assert(io.open(p,'rb'), 'campaign level missing: '..p); "
+        "local d=f:read('*a'); f:close(); "
+        "local m=assert(d:match('%%MapFile%s*=%s*[\"\\']([^\"\\']+)[\"\\']'), 'level has no MapFile: '..name); "
+        "assert(m:sub(1,1)~=sep and not m:find('..',1,true), 'invalid map path: '..m); "
+        "local mp=campaign_dir..sep..m; "
+        "local mf=assert(io.open(mp,'rb'), 'campaign map missing: '..mp); mf:close(); "
+        "end; "
     )
     subprocess.run([lua, "-e", command], cwd=ROOT, check=True)
 
