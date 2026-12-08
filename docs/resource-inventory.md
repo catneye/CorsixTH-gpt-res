@@ -510,7 +510,7 @@ The user's local engine checkout contains `CorsixTH/Bitmap` (not a top-level `Bi
 |---|---|---|
 | Main-menu backgrounds | `mainmenu480.bmp/.dat/.pal`, `mainmenu720.bmp/.dat/.pal`, `mainmenu1080.bmp/.dat/.pal` | CorsixTH-owned indexed backgrounds. BMP files are source images; DAT/PAL are runtime format. The demo trace confirmed reads of `mainmenu720.dat` and all three palette files. |
 | Auxiliary UI sheet | `aux_ui.dat/.tab/.spec` | CorsixTH-owned sprite sheet. DAT/TAB were read in the demo trace; SPEC is a build/specification input, not a runtime read established by the trace. |
-| Tree-control sheet | `tree_ctrl.dat/.tab/.pal/.spec` | CorsixTH-owned tree/list UI sheet. DAT/TAB/PAL were read in the demo trace; SPEC is a build/specification input, not a runtime read established by the trace. |
+| Tree-control sheet | `tree_ctrl.dat/.tab/.pal/.spec` | CorsixTH-owned tree/list UI sheet. The palette is loaded eagerly; the DAT/TAB sheet is loaded lazily by tree-control UI. SPEC is a build/specification input, not a runtime read. |
 | Bootstrap font assets | `bootstrap_font.bmp/.dat/.tab/.pal` | CorsixTH-owned bootstrap-font source/build assets. The palette is read by Graphics; the native bootstrap font data is also compiled into `Src/bootstrap.cpp` by `Bitmap/mkbootstrap.lua`. The listing alone does not establish that loose DAT/TAB are runtime reads. |
 | End-screen palettes | `lose.pl8`, `winlevel.pl8` | CorsixTH-owned palette files loaded by Graphics. Their corresponding screen flows still need explicit runtime exercise. |
 
@@ -529,11 +529,11 @@ The local source confirms these path rules:
 
 #### 14.6.1 Complete local Bitmap tree (2026-12-08)
 
-The user's complete `find CorsixTH/Bitmap -maxdepth 2 -type f` output establishes the following local tree. The README filename in this checkout is `readme.txt`, not upstream's `readme.md`; the attempted `cat readme.md` therefore failed and its content has not yet been reviewed.
+The user's complete `find CorsixTH/Bitmap -maxdepth 2 -type f` output establishes the following local tree. The README filename in this local checkout is `readme.txt`, not upstream's `readme.md`; its contents were reviewed on 2026-12-08.
 
 **Runtime resource files**
 - `aux_ui.dat`, `aux_ui.tab`: CorsixTH sprite sheet. Local `aux_ui.spec` lists 26 source sprites, including room-dialog close, map-cell outlines (base and four directions), seven debug flags, eight fullscreen borders, two machine-menu toolbar states, and three machine-dialog indicators. Runtime call sites load this sheet from map, build/edit-room, fullscreen, custom/new-game, map-editor, machine-menu, bottom-panel and resizable-dialog code.
-- `tree_ctrl.dat`, `tree_ctrl.tab`, `tree_ctrl.pal`: tree-control sprite sheet and its palette. Local `tree_ctrl.spec` defines four sprites: level, leaf, collapsed, expanded. The tree-control dialog loads this sheet.
+- `tree_ctrl.dat`, `tree_ctrl.tab`, `tree_ctrl.pal`: tree-control sprite sheet and its palette. Local `tree_ctrl.spec` defines four sprites: level, leaf, collapsed, expanded. The palette is eagerly loaded; the sprite sheet is loaded lazily by tree-control UI.
 - `mainmenu480/720/1080.dat` and matching `.pal`: local menu background pixel data and palettes. Corresponding BMPs are source images.
 - `lose.pl8`, `winlevel.pl8`: end-screen palettes; `graphics.lua` eagerly loads them, and `movie_player.lua` explicitly requests `lose.pl8` for the lose movie path.
 - `bootstrap_font.pal`: eagerly read by Graphics. The bootstrap font's DAT/TAB/PAL payload is also embedded in native `Src/bootstrap.cpp`; `mkbootstrap.lua` regenerates it from `bootstrap_font.bmp` through `mkfont.lua`. Do not assume the loose `bootstrap_font.dat/.tab` are runtime reads.
@@ -551,10 +551,10 @@ The user's complete `find CorsixTH/Bitmap -maxdepth 2 -type f` output establishe
 **Build/tooling files**
 - `aux_ui.spec`, `tree_ctrl.spec`, `example.spec`
 - `lib_bmp.lua`, `lib_spritesheet.lua`, `mkbootstrap.lua`, `mkfont.lua`, `mkraw.lua`, `mksheet.lua`
-- `readme.txt` (documentation; not yet inspected)
+- `readme.txt` (documentation; reviewed)
 
-**Important local/upstream divergence:** the local `aux_ui.spec` has 26 entries, whereas the inspected upstream `readme.md` described an earlier 17-sprite sheet. Use the local spec and local call sites as authoritative for this checkout; do not copy the upstream list. The local complete listing includes no PNG main-menu backgrounds and instead contains the three indexed DAT/PAL backgrounds observed in the runtime trace.
+**Important local/upstream divergence:** the local `aux_ui.spec` has 26 entries, whereas the inspected upstream `readme.md` described an earlier 17-sprite sheet. The local `readme.txt` also documents only those original 17 entries and is therefore stale relative to the local spec. The additional nine entries are four directional map-cell outlines, two machine-menu toolbar states and three machine-dialog indicators. Use the local spec and local call sites as authoritative for this checkout; do not copy the upstream or local README list as a complete sprite inventory. The local complete listing includes no PNG main-menu backgrounds and instead contains the three indexed DAT/PAL backgrounds observed in the runtime trace.
 
-**Runtime classification limits:** the demo trace confirms `aux_ui` DAT/TAB and menu DAT/PAL reads. The source eagerly loads the palettes `bootstrap_font.pal`, `lose.pl8`, all three menu palettes, `winlevel.pl8`, and `tree_ctrl.pal`. The tree-control sheet is lazy-loaded by its dialog and was not proven exercised by the demo trace. Individual BMPs, SPEC files and Lua build tools are not runtime dependencies of the installed game when their generated outputs are present. The BMP/SPEC/tool sources are nevertheless required to reproduce or modify the application-owned artwork.
+**Runtime classification limits:** the demo trace confirms `aux_ui` DAT/TAB and menu DAT/PAL reads. The source eagerly loads the palettes `bootstrap_font.pal`, `lose.pl8`, all three menu palettes, `winlevel.pl8`, and `tree_ctrl.pal`. The tree-control DAT/TAB sheet is lazy-loaded by its dialog; the trace should be consulted separately before asserting whether that dialog was exercised. Individual BMPs, SPEC files and Lua build tools are not runtime dependencies of the installed game when their generated outputs are present. The BMP/SPEC/tool sources are nevertheless required to reproduce or modify the application-owned artwork.
 
-**Revised evidence boundary:** the local Bitmap file tree is now complete for the reported depth and its principal runtime call sites have been cross-checked. The remaining small gap is reading local `readme.txt` and inspecting local specs/tool versions if the build pipeline itself is to be reproduced byte-for-byte.
+**Revised evidence boundary:** the local Bitmap file tree is complete for the reported depth; the local README and both active sprite specifications have now been reviewed. The README is stale relative to `aux_ui.spec`. Exact byte-for-byte reproduction of the generated sheets would still require auditing the local build scripts and source BMP dimensions/palettes.
