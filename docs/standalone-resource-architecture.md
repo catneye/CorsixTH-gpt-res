@@ -56,10 +56,11 @@ The text manifest corsixth-standalone.txt requires:
     format_version=1
     charset=cp437
     font_mode=builtin
+    strings_mode=lua
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
-The default campaign path is relative to the resource root. The engine rejects absolute paths and parent-directory traversal. The selected charset is taken from the manifest rather than from the original Font00V CRC. font_mode=builtin (default) reuses the CorsixTH-embedded CP437 font and requires charset=cp437; font_mode=bitmap loads replacement QData font sheets and supports cp437 or mik.
+The default campaign path is relative to the resource root. The engine rejects absolute paths and parent-directory traversal. The selected charset is taken from the manifest rather than from the original Font00V CRC. font_mode=builtin (default) reuses the CorsixTH-embedded CP437 font and requires charset=cp437; font_mode=bitmap loads replacement QData font sheets and supports cp437 or mik. strings_mode=lua (default) loads Lua/standalone_strings.lua in place of Lang-0.dat; strings_mode=legacy retains the binary legacy string-table loader.
 
 
 
@@ -93,7 +94,7 @@ Standalone mode is selected through the config setting standalone_resources. App
 
 App:init() then follows the normal gameplay initialization path with the full graphics profile. New Game calls loadCampaign() using the manifest's default_campaign instead of loading numeric original level 1 and assigning TH.campaign. The custom campaign and custom level browsers also include the standalone pack's directories.
 
-The validator now includes the known runtime QData sheets, raw screens, ghost resources, and eagerly loaded palettes catalogued in resource-inventory.md. QData font sheets are optional when font_mode=builtin; they are required only for font_mode=bitmap. It still cannot validate resources whose runtime role remains unresolved (notably P_COMP.LEX and S_COMP.LEX) or prove that every possible screen path has been exercised.
+The validator now includes the known runtime QData sheets, raw screens, GHOST1, and eagerly loaded palettes catalogued in resource-inventory.md. Lang-0.dat is not required in strings_mode=lua; the pack-owned Lua table supplies placeholders until authored strings replace them. QData font sheets are optional when font_mode=builtin; they are required only for font_mode=bitmap. It still cannot validate resources whose runtime role remains unresolved (notably P_COMP.LEX and S_COMP.LEX) or prove that every possible screen path has been exercised.
 
 
 
