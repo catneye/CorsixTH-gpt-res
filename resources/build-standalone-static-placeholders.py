@@ -12,6 +12,7 @@ artwork. Requires Pillow and Lua 5.1 (set LUA=lua5.1 if needed).
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import runpy
@@ -325,9 +326,9 @@ def main() -> None:
         # explicitly. Its helper modules live beside the script.
         bitmap_dir = MKSHEET.parent
         lua_command = (
-            "package.path = " + repr(str(bitmap_dir / "?.lua") + ";") + " .. package.path; "
-            "dofile(" + repr(str(MKSHEET)) + "); "
-            "makeSheet(" + repr(str(spec_path)) + ")"
+            "package.path = " + json.dumps(str(bitmap_dir / "?.lua") + ";") + " .. package.path; "
+            "dofile(" + json.dumps(str(MKSHEET)) + "); "
+            "makeSheet(" + json.dumps(str(spec_path)) + ")"
         )
         subprocess.run([lua, "-e", lua_command], cwd=SOURCE_DIR, check=True)
         generated.append(name)
