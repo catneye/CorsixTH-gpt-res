@@ -586,6 +586,19 @@ end
 --!param force_bitmap (boolean) Deprecated: use font_options.force_bitmap
 --  instead.
 function Graphics:loadLanguageFont(name, sprite_table, font_options, y_sep, ttf_color, force_bitmap)
+  if self.app.using_standalone_resources and
+      self.app.standalone_font_mode == "builtin" then
+    self:loadBuiltinFont()
+    local options = {}
+    if type(font_options) == "table" then
+      for key, value in pairs(font_options) do
+        options[key] = value
+      end
+    end
+    options.force_bitmap = true
+    return self:loadFont(self.builtin_font_sheet, options)
+  end
+
   -- Afterload fix for saves before 232
   if font_options == nil or type(font_options) == "number" then
     local fo = {
@@ -871,6 +884,12 @@ function Graphics:loadAnimations(dir, prefix)
 end
 
 function Graphics:loadSpriteTable(dir, name, complex, palette)
+  if self.app.using_standalone_resources and
+      self.app.standalone_font_mode == "builtin" and name:match("^Font%d+V$") then
+    self:loadBuiltinFont()
+    return self.builtin_font_sheet
+  end
+
   -- The standalone pack uses CorsixTH's complex sprite-sheet encoding,
   -- which is supported by the bundled encoder. The legacy simple encoder
   -- remains unchanged for original Theme Hospital installations.
