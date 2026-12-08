@@ -258,13 +258,13 @@ This section is deliberately conservative: absence of a direct textual reference
 
 | ID | Package | Must replace / provide | Likely implementation |
 |---|---|---|---|
-| R01 | Map world visuals | VBLK tiles, walls, external windows, ground/grass, map overlays | New tile/sprite format and map block definitions; audit hard-coded tile IDs and wall definitions |
-| R02 | Entities and animation | VSPR sheet and V animation tables; humanoids, objects, machines, effects | Expand CTHG or introduce a replacement animation/sprite format; change main animation loader |
-| R03 | Core UI | Panel, pull-down, watch, money, cursor sheets | New UI sprite resources or native/vector UI assets |
-| R04 | Dialogs and fullscreen screens | REQ sheets, QData widget sheets, backgrounds | Replace with new image/UI assets; preferably decouple screen layout from fixed sprite IDs |
+| R01 | Map world visuals | VBLK tiles, walls, external windows, ground/grass, map overlays | Replacement TAB/DAT sheet in the existing native format, plus replacement map data and tile-ID definitions; audit hard-coded tile IDs and wall definitions |
+| R02 | Entities and animation | VSPR sheet and V animation tables; humanoids, objects, machines, effects | CTHG-only animation manager is technically supported by native loader; bypass original VSPR/ANI loading and remap original numeric animation IDs |
+| R03 | Core UI | Panel, pull-down, watch, money, cursor sheets | Replacement TAB/DAT sheets with the existing sprite-table loader; optional later UI decoupling from fixed sprite IDs |
+| R04 | Dialogs and fullscreen screens | REQ sheets, QData widget sheets, backgrounds | Replacement TAB/DAT sheets and raw images at the same virtual paths; optionally decouple layouts from fixed sprite IDs later |
 | R05 | Typography and language | Font sheets, original LANG tables, palettes used by fonts | Use bundled/licensed TTF/OTF plus CorsixTH language files; remove original LANG fallback |
-| R06 | Staff portraits | FACE01V and palette dependency | New portraits/portrait rendering pipeline |
-| R07 | Placement previews | GHOST1 and palette-derived ghost variants | Generate preview tint/shader from new sprites; remove binary ghost tables |
+| R06 | Staff portraits | FACE01V and palette dependency | Replacement portrait sheet and palette using the existing sprite-table path |
+| R07 | Placement previews | GHOST1 and palette-derived ghost variants | Replace required ghost remap data or generate preview tint/shader from replacement sprites; GHOST66 is not confirmed as a game-runtime dependency |
 | R08 | Sound effects and speech | SOUND-0..5 archives | New loose audio or independent archive + updated Audio loader |
 | R09 | Music | XMI playlist and MIDI.TXT | Original-independent music assets or user music only; decide SoundFont strategy |
 | R10 | Campaign/maps | L1-L12 and EASY/FULL/HARD SAM files | New maps and native .level campaign definitions |
