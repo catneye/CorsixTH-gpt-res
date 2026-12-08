@@ -171,3 +171,29 @@ standalone path resolution only; legacy search paths retain their order. This is
 source-level correction and still requires the eventual runtime test with a real
 standalone pack.
 
+## 13. Language-mode validation and optional directory guards (2026-12-08)
+
+A validator inconsistency was found in the standalone manifest path. The manifest defaults
+to `strings_mode=lua`, and `Strings:load()` then reads the pack-owned
+`Lua/standalone_strings.lua`; nevertheless, `Data/Lang-0.dat` was also listed
+unconditionally among required files. That made the default Lua-string profile still
+depend on a legacy binary language file. The unconditional entry has been removed:
+`Lang-0.dat` is now required only for `strings_mode=legacy`, while
+`Lua/standalone_strings.lua` is required for `strings_mode=lua`.
+
+The current standalone string table is a structural placeholder, not finished game text.
+It contains generic generated labels and placeholder room/staff descriptions; it is
+sufficient only as a development scaffold until the actual UI/game text is authored and
+validated.
+
+Two optional-directory failure cases were also guarded:
+- the custom-campaign browser now skips a configured campaign search directory if it is
+  absent;
+- the custom-game browser now skips the standalone `Levels/` directory if the pack
+  stores its levels elsewhere or omits that optional directory.
+
+Together with the previous `App:_checkOrFind()` correction, standalone campaign and map
+files can be resolved from the pack's Campaigns/ and Levels/ roots without requiring
+both directories to exist in every layout. These are source-level fixes; the runtime
+acceptance test remains pending.
+
