@@ -1446,6 +1446,12 @@ function App:checkStandaloneResourceFolder(path)
     return false, { "Standalone resource manifest must define default_campaign." }
   end
 
+  local legacy_animation_count = tonumber(manifest.legacy_animation_count)
+  if not legacy_animation_count or legacy_animation_count < 1 or
+      legacy_animation_count > 0xFFFF or legacy_animation_count % 1 ~= 0 then
+    return false, { "Standalone resource manifest must define a valid legacy_animation_count." }
+  end
+
   local campaign_path = manifest.default_campaign:gsub("/", pathsep)
   if campaign_path:sub(1, 1) == pathsep or campaign_path:find("..", 1, true) then
     return false, { "The standalone default_campaign path must be relative to the resource folder." }
@@ -1460,9 +1466,6 @@ function App:checkStandaloneResourceFolder(path)
   local required_files = {
     "Data/MPalette.dat",
     "Data/VBlk-0.dat", "Data/VBlk-0.tab",
-    "Data/VSpr-0.dat", "Data/VSpr-0.tab",
-    "Data/VStart-1.ani", "Data/VFra-1.ani",
-    "Data/VList-1.ani", "Data/VEle-1.ani",
     "Data/MPointer.dat", "Data/MPointer.tab",
     "Data/Panel02V.dat", "Data/Panel02V.tab",
     "Data/PullDV.dat", "Data/PullDV.tab",
@@ -1483,6 +1486,8 @@ function App:checkStandaloneResourceFolder(path)
     "QData/Pol01V.pal", "QData/Rep01V.pal", "QData/Res01V.pal",
     "QData/Staff01V.pal", "QData/Stat01V.pal", "QData/Title01V.pal",
     "QData/Town01V.pal",
+    "Graphics/file_mapping.txt",
+    "Graphics/build/legacy-animation-index.cthg",
   }
   local missing = {}
   for _, filename in ipairs(required_files) do
@@ -1507,6 +1512,7 @@ function App:checkStandaloneResourceFolder(path)
   self.standalone_campaign_dir = root .. pathsep .. "Campaigns" .. pathsep
   self.standalone_level_dir = root .. pathsep .. "Levels" .. pathsep
   self.standalone_graphics_folder = root .. pathsep .. "Graphics" .. pathsep
+  self.standalone_legacy_animation_count = legacy_animation_count
 
   print("Notice: Using standalone CorsixTH resource pack at " .. root)
   return true, nil, manifest.charset
