@@ -318,3 +318,35 @@ This closes the static audit of the main file-loading paths in the inspected ups
 - The C++ source search for `fopen`, `ifstream`, `SDL_RWFromFile`, `IMG_Load` and `Mix_Load` found no additional fixed Theme Hospital image or audio filename. Tools and asset-build utilities do use direct file access, but those are not game runtime dependencies.
 
 The static inventory itself is ready to guide the design of the replacement/overlay loader. Runtime tracing is a validation pass, not a reason to postpone the next architectural step.
+
+## 12. Follow-up audit: disputed legacy resources and runtime trace
+
+### GHOST66.DAT
+
+The only exact-name source hit in the inspected upstream repository is `AnimView/frmMain.cpp`, where the standalone AnimView utility loads `QData/GHOST66.DAT` (alongside GHOST1 and GHOST2) into its animation-inspection UI. No exact-name game-runtime load was found.
+
+The game-side `THLevelMap:updateShadows()` binding calls native `level_map::update_shadows()` in `Src/th_lua_map.cpp` / `Src/th_map.cpp`. That routine derives shadow flags from wall layers and neighbouring map tiles; it does not read a ghost data file. This is strong evidence that GHOST66.DAT is not required by that game shadow-calculation path. It does not prove that no other native or locally modified subsystem consumes it.
+
+**Classification:** confirmed AnimView/tool dependency; no game-runtime dependency found in inspected upstream source; retain as unresolved until runtime and exact-local-revision checks are complete.
+
+### P_COMP.LEX and S_COMP.LEX
+
+Exact-name and broad `LEX` / `lexicon` searches in the inspected upstream source did not find a loader or reference. HOSP catalog metadata describes these as used for patient/staff movement, but that relationship is not represented by an identifiable call site in the inspected source tree.
+
+**Classification:** catalog-claimed legacy resources; direct CorsixTH runtime use not established. Do not mark them definitively unused until a runtime trace of the target build and/or a format-level investigation explains the HOSP annotation.
+
+### Runtime tracing artifact
+
+A temporary instrumentation procedure has been added in [resource-runtime-trace.md](resource-runtime-trace.md). It instruments the Lua FileSystem methods, App resource readers, direct `io.open`, and `lfs.dir` enumeration. It records paths and operations only, not file contents. The trace is intended to be run against the exact local engine build and its configured data set.
+
+The instrumentation is diagnostic, not a production overlay implementation. It cannot observe reads performed internally by a native decoder after Lua hands it a URI. Such cases may need OS-level tracing if the log leaves unresolved paths.
+
+### Consequence for the replacement architecture
+
+The runtime audit reinforces that a single wrapper around `App:readDataFile` is insufficient for a complete resource package. At minimum, the future resource-provider design must account for:
+- FileSystem reads, existence/size queries, and directory enumeration;
+- Bitmap and map readers that bypass the ordinary FileSystem read path;
+- movie file URIs and external decoder access;
+- direct custom-font/custom-graphics and user-data paths, which must be distinguished from original game resources.
+
+No engine source files have been modified as part of this inventory update.
