@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build all currently implemented standalone graphics resources.
+"""Build and preflight all currently implemented standalone resources.
 
 Run from the repository root:
 
@@ -9,17 +9,124 @@ The result is a first-playable placeholder asset set, not final artwork.
 Requires Pillow, CairoSVG, and Lua 5.1. Set LUA=lua5.1 if needed.
 """
 
+from __future__ import annotations
+
+import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+PACK = ROOT / "resources" / "standalone-pack"
 BUILDERS = [
     "build-legacy-animation-index.py",
     "build-handyman-animations.py",
     "build-standalone-vblk.py",
     "build-standalone-static-placeholders.py",
 ]
+DATA_SHEETS = ["MPointer", "Panel02V", "PullDV", "Watch01V", "Money01V"]
+QDATA_SHEETS = [
+    "SPointer", "Award03V", "Bank02V", "DrugN02V", "Fax02V",
+    "Graph02V", "Lettr02V", "Pol02V", "Rep02V", "Res02V",
+    "Staff02V", "Town02V", "Req00V", "Req01V", "Req02V",
+    "Req03V", "Req04V", "Req05V", "Req06V", "Req09V",
+    "Req10V", "Req11V", "Req12V", "Req13V",
+]
+RAW_IMAGES = [
+    "Face01V", "Fax01V", "Load01V", "Award01V", "Award02V",
+    "Bank01V", "DrugN01V", "Graph01V", "Pol01V", "Rep01V",
+    "Res01V", "Staff01V", "Stat01V", "Town01V",
+]
+PALETTES = [
+    "Area01V", "Award01V", "Award02V", "Bid01V", "Brief01V",
+    "Cred01V", "Fame01V", "Fax01V", "Load01V", "Main01M",
+    "Pref01V", "Score01V", "Bank01V", "DrugN01V", "Graph01V",
+    "Pol01V", "Rep01V", "Res01V", "Staff01V", "Stat01V",
+    "Title01V", "Town01V",
+]
+
+
+def require_file(relative: str, minimum_size: int = 1) -> Path:
+    path = PACK / relative
+    if not path.is_file():
+        raise RuntimeError(f"Missing standalone resource: {relative}")
+    if path.stat().st_size < minimum_size:
+        raise RuntimeError(f"Standalone resource is too small: {relative}")
+    return path
+
+
+def check_tab(path: Path, minimum_sprites: int) -> None:
+    size = path.stat().st_size
+    if size % 6:
+        raise RuntimeError(f"Invalid TAB length (not a multiple of 6): {path}")
+    if size // 6 < minimum_sprites:
+        raise RuntimeError(
+            f"TAB has {size // 6} sprites, expected at least {minimum_sprites}: {path}"
+        )
+
+
+def check_lua(lua: str) -> None:
+    strings = PACK / "Lua" / "standalone_strings.lua"
+    mapping = PACK / "Graphics" / "file_mapping.txt"
+    campaign = PACK / "Campaigns" / "default.campaign"
+    command = (
+        "local s=dofile(" + json.dumps(str(strings)) + "); "
+        "assert(type(s)=='table' and #s==64); "
+        "assert(#s[39]==25 and #s[54]==27 and #s[57]==65); "
+        "assert(#s[46]==38 and #s[47]==16 and #s[48]==16); "
+        "dofile(" + json.dumps(str(mapping)) + "); "
+        "assert(type(file_mapping)=='table'); "
+        "assert(file_mapping[1]=='build/legacy-animation-index.cthg'); "
+        "assert(file_mapping[2]=='build/handyman.cthg'); "
+        "local f=assert(loadfile(" + json.dumps(str(campaign)) + ")); "
+        "local env={}; setfenv(f,env); f(); "
+        "assert(env.name and env.levels and env.levels[1]=='example.level'); "
+    )
+    subprocess.run([lua, "-e", command], cwd=ROOT, check=True)
+
+
+def preflight() -> None:
+    required = [
+        "corsixth-standalone.txt",
+        "Graphics/file_mapping.txt",
+        "Graphics/build/legacy-animation-index.cthg",
+        "Graphics/build/handyman.cthg",
+        "Lua/standalone_strings.lua",
+        "Campaigns/default.campaign",
+        "Campaigns/example.level",
+        "Campaigns/Example.map",
+        "Data/MPalette.dat",
+        "Data/VBlk-0.dat",
+        "Data/VBlk-0.tab",
+        "QData/Ghost1.dat",
+    ]
+    for relative in required:
+        require_file(relative)
+
+    require_file("Data/MPalette.dat", 768)
+    require_file("QData/Ghost1.dat", 7 * 256)
+    check_tab(PACK / "Data" / "VBlk-0.tab", 211)
+
+    for name in DATA_SHEETS:
+        require_file(f"Data/{name}.dat")
+        check_tab(require_file(f"Data/{name}.tab"), 512)
+    for name in QDATA_SHEETS:
+        require_file(f"QData/{name}.dat")
+        check_tab(require_file(f"QData/{name}.tab"), 512)
+    for name in RAW_IMAGES:
+        expected = 65 * 1350 if name == "Face01V" else 640 * 480
+        require_file(f"QData/{name}.dat", expected)
+    for name in PALETTES:
+        require_file(f"QData/{name}.pal", 768)
+
+    lua = os.environ.get("LUA")
+    if not lua:
+        lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        raise RuntimeError("Lua interpreter not found for standalone pack preflight")
+    check_lua(lua)
 
 
 def main() -> None:
@@ -30,19 +137,9 @@ def main() -> None:
         print(f"\n=== {name} ===", flush=True)
         subprocess.run([sys.executable, str(script)], cwd=ROOT, check=True)
 
-    required = [
-        "resources/standalone-pack/Graphics/build/legacy-animation-index.cthg",
-        "resources/standalone-pack/Graphics/build/handyman.cthg",
-        "resources/standalone-pack/Data/MPalette.dat",
-        "resources/standalone-pack/Data/VBlk-0.dat",
-        "resources/standalone-pack/Data/VBlk-0.tab",
-        "resources/standalone-pack/QData/Ghost1.dat",
-    ]
-    missing = [name for name in required if not (ROOT / name).is_file()]
-    if missing:
-        raise RuntimeError("Standalone graphics build is incomplete:\n" +
-                           "\n".join(missing))
-    print("\nStandalone graphics resources generated successfully.")
+    print("\n=== Standalone pack preflight ===", flush=True)
+    preflight()
+    print("\nStandalone graphics resources generated and preflighted successfully.")
 
 
 if __name__ == "__main__":
