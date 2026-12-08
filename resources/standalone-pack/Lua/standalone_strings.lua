@@ -159,6 +159,8 @@ end
 S[54][intro_index] = ".."
 
 -- The room description parser expects 25 sections starting at index 14.
+-- Replace the generic 256-entry placeholder section with the exact structure.
+S[57] = {}
 for i = 1, 13 do
   S[57][i] = ("Room text placeholder %02d"):format(i)
 end
