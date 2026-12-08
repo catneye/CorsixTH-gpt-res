@@ -251,3 +251,8 @@ The New Game dialog itself still probes `Levels/Easy01.SAM` and `Levels/Hard01.S
 The initial audit had incorrectly treated movie assets as fully optional after confirming that missing movie directories were tolerated. A deeper call-chain review found that `MoviePlayer:init()` unconditionally loaded `QData/Font39V` and `QData/Font40V` before scanning for movies. The standalone manifest selects `font_mode=builtin`, and the standalone asset builder does not generate those legacy bitmap fonts. Thus the first standalone startup would fail in movie-player initialization despite having no movies and despite the validator passing.
 
 Fixed in `CorsixTH/Lua/movie_player.lua`: scan the `Anims/` directory first, then load the two lose-overlay fonts only if at least one lose movie was actually discovered. Packs without lose movies no longer require those original font sheets. Existing installations with lose movies retain the original behavior. This is a source-level fix, not yet compiled or runtime-tested.
+
+
+## 12. Conditional validation for optional lose movies
+
+After making lose-overlay fonts lazy, the standalone validator now mirrors the runtime condition: it scans an optional `Anims/` directory and adds `QData/Font39V` and `QData/Font40V` DAT/TAB to the required-file list only when a `LOSE<n>.*` movie is present. This prevents both false failures for a movie-free standalone pack and late graphics-loader failures for a pack that includes lose movies without their overlay fonts.
