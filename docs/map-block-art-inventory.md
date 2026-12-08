@@ -22,6 +22,7 @@ The helipad preset reuses road sprites 4 and 5 in a 5×5 arrangement; it does no
 
 ## Replacement constraints
 
+0. Every ordinary map tile must occupy a 64×32-pixel isometric footprint. CorsixTH projects one map step by 32×16 pixels in each axis, so a tile diamond spans 64×32 pixels. Multi-height wall and foliage sprites scale from that base footprint.
 1. Preserve the existing semantic assignments for indices 0–210 initially. The editor's presets refer to these numeric IDs directly.
 2. Keep the four map layers and their draw-flag semantics unchanged in the first pass.
 3. Build the new VBlk DAT/TAB with complex encoding in standalone mode.
