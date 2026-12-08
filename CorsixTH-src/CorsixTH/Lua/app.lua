@@ -1454,6 +1454,47 @@ function App:checkStandaloneResourceFolder(path)
     return false, { "Standalone default campaign was not found: " .. campaign_path }
   end
 
+  -- These resources are loaded during normal application/game startup or
+  -- are core to the first playable map. Check them here so an incomplete pack
+  -- fails with a useful message instead of crashing later in a graphics loader.
+  local required_files = {
+    "Data/MPalette.dat",
+    "Data/VBlk-0.dat", "Data/VBlk-0.tab",
+    "Data/VSpr-0.dat", "Data/VSpr-0.tab",
+    "Data/VStart-1.ani", "Data/VFra-1.ani",
+    "Data/VList-1.ani", "Data/VEle-1.ani",
+    "Data/MPointer.dat", "Data/MPointer.tab",
+    "Data/Panel02V.dat", "Data/Panel02V.tab",
+    "Data/PullDV.dat", "Data/PullDV.tab",
+    "Data/Watch01V.dat", "Data/Watch01V.tab",
+    "Data/Money01V.dat", "Data/Money01V.tab",
+    "Data/Lang-0.dat",
+    "QData/SPointer.dat", "QData/SPointer.tab",
+    "QData/Font00V.dat", "QData/Font00V.tab",
+    "QData/Font01V.dat", "QData/Font01V.tab",
+    "QData/Font39V.dat", "QData/Font39V.tab",
+    "QData/Font40V.dat", "QData/Font40V.tab",
+    "QData/Load01V.dat",
+    "QData/Area01V.pal", "QData/Award01V.pal", "QData/Award02V.pal",
+    "QData/Bid01V.pal", "QData/Brief01V.pal", "QData/Cred01V.pal",
+    "QData/Fame01V.pal", "QData/Fax01V.pal", "QData/Load01V.pal",
+    "QData/Main01M.pal", "QData/Pref01V.pal", "QData/Score01V.pal",
+    "QData/Bank01V.pal", "QData/DrugN01V.pal", "QData/Graph01V.pal",
+    "QData/Pol01V.pal", "QData/Rep01V.pal", "QData/Res01V.pal",
+    "QData/Staff01V.pal", "QData/Stat01V.pal", "QData/Title01V.pal",
+    "QData/Town01V.pal",
+  }
+  local missing = {}
+  for _, filename in ipairs(required_files) do
+    if not self.fs:fileExists(filename) then
+      missing[#missing + 1] = filename
+    end
+  end
+  if #missing > 0 then
+    return false, { "Standalone resource pack is incomplete. Missing required files: " ..
+        table.concat(missing, ", ") }
+  end
+
   local root = path
   if root:sub(-1) == pathsep then
     root = root:sub(1, -2)
