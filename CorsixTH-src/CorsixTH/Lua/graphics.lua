@@ -100,7 +100,11 @@ function Graphics:Graphics(app, gfx_set, charset)
   self:_loadPalettes(gfx_set)
 
   local graphics_folder = nil
-  if self.app.config.use_new_graphics then
+  if self.app.using_standalone_resources then
+    -- Standalone packs own their custom animation mapping and do not depend
+    -- on the user's legacy "use new graphics" setting.
+    graphics_folder = self.app.standalone_graphics_folder
+  elseif self.app.config.use_new_graphics then
     -- Check if the config specifies a place to look for graphics in.
     -- Otherwise check in the default "Graphics" folder.
     graphics_folder = self.app.config.new_graphics_folder or self.app:getFullPath("Graphics", true)
