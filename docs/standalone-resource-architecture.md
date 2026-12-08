@@ -55,6 +55,7 @@ The text manifest corsixth-standalone.txt requires:
 
     format_version=1
     charset=cp437
+    font_mode=builtin
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
@@ -92,7 +93,7 @@ Standalone mode is selected through the config setting standalone_resources. App
 
 App:init() then follows the normal gameplay initialization path with the full graphics profile. New Game calls loadCampaign() using the manifest's default_campaign instead of loading numeric original level 1 and assigning TH.campaign. The custom campaign and custom level browsers also include the standalone pack's directories.
 
-The validator now includes the known runtime QData sheets, fonts, raw screens, ghost resources, and eagerly loaded palettes catalogued in resource-inventory.md. It still cannot validate resources whose runtime role remains unresolved (notably P_COMP.LEX and S_COMP.LEX) or prove that every possible screen path has been exercised.
+The validator now includes the known runtime QData sheets, raw screens, ghost resources, and eagerly loaded palettes catalogued in resource-inventory.md. QData font sheets are optional when font_mode=builtin; they are required only for font_mode=bitmap. It still cannot validate resources whose runtime role remains unresolved (notably P_COMP.LEX and S_COMP.LEX) or prove that every possible screen path has been exercised.
 
 
 
