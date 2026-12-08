@@ -94,7 +94,7 @@ def check_lua(lua: str) -> None:
         "local p=campaign_dir..sep..name; "
         "local f=assert(io.open(p,'rb'), 'campaign level missing: '..p); "
         "local d=f:read('*a'); f:close(); "
-        "local m=assert(d:match('%%MapFile%s*=%s*[\"\\']([^\"\\']+)[\"\\']'), 'level has no MapFile: '..name); "
+        "local m=assert(d:match([[%%MapFile%s*=%s*[\"']([^\"']+)[\"']]]), 'level has no MapFile: '..name); "
         "assert(m:sub(1,1)~=sep and not m:find('..',1,true), 'invalid map path: '..m); "
         "local mp=campaign_dir..sep..m; "
         "local mf=assert(io.open(mp,'rb'), 'campaign map missing: '..mp); mf:close(); "
