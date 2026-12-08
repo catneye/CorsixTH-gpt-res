@@ -225,3 +225,21 @@ The engine repository already contains a legacy-compatible static sprite-sheet p
 The static replacement pipeline therefore does not need a new native sprite-table format. It can reuse CorsixTH's own build tools, provided each source BMP is indexed against the palette selected when the resulting sheet is loaded. `Graphics:loadSpriteTable()` defaults to the cached `MPalette.dat` unless a specific palette is supplied. Palette generation/selection must be an explicit part of the asset build, not an assumption that the BMP's palette is automatically embedded in the TAB/DAT output.
 
 The upstream `Bitmap/readme.md`, `mksheet.lua`, `lib_spritesheet.lua`, `mkraw.lua`, and `mkfont.lua` are the source references for this pipeline.
+
+
+### Chunk-mode compatibility is a required per-sheet decision
+
+The existing Lua call sites do not all request the same DAT chunk mode. In particular, the map sheet is currently loaded as:
+
+```lua
+self.map:setBlocks(self.gfx:loadSpriteTable("Data", "VBlk-0"))
+```
+
+so `complex` defaults to false. The existing `mksheet.lua` / `lib_spritesheet.lua` generator emits complex chunks only; its simple encoder is explicitly TODO. Therefore a generated replacement `VBlk-0.dat` from the stock tool will not be compatible with the current default-false call as-is.
+
+For standalone mode, choose one of these explicit solutions:
+1. add a per-sheet chunk-mode setting to the standalone manifest/profile and have `loadSpriteTable()` use it; mark generated replacement sheets as complex;
+2. change only the standalone map-sheet load call to pass `true`, leaving the legacy path at `false`;
+3. implement and test a simple-chunk encoder in the asset build tools.
+
+Option 1 is the cleanest for a complete package because other original sheets also have call sites with implicit/default chunk mode. The manifest must state chunk mode for every replacement TAB/DAT pair. Do not assume all sheets can be switched globally without preserving legacy compatibility.
