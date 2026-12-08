@@ -49,7 +49,7 @@ Insert the following block immediately after `cth_require("filesystem")` as desc
       trace_file:flush()
     end
 
-    local function wrap_method(class_table, method_name, path_arg)
+    local function wrap_method(class_table, method_name)
       local original = class_table[method_name]
       if type(original) ~= "function" then
         trace("TRACE-WARNING", method_name, "method not found")
@@ -57,23 +57,23 @@ Insert the following block immediately after `cth_require("filesystem")` as desc
       end
       class_table[method_name] = function(self, ...)
         local args = {...}
-        local resource_path = args[path_arg or 1]
-        if args[2] ~= nil then
-          resource_path = tostring(resource_path) .. "/" .. tostring(args[2])
+        local path_parts = {}
+        for _, part in ipairs(args) do
+          path_parts[#path_parts + 1] = tostring(part)
         end
-        trace(method_name, resource_path)
+        trace(method_name, table.concat(path_parts, "/"))
         return original(self, ...)
       end
     end
 
-    -- FileSystem methods receive self first and the virtual path second.
+    -- FileSystem methods accept a virtual path plus optional path segments.
     wrap_method(FileSystem, "listFiles")
     wrap_method(FileSystem, "readContents")
     wrap_method(FileSystem, "fileExists")
     wrap_method(FileSystem, "fileSize")
     wrap_method(FileSystem, "fileUri")
 
-    -- App methods receive self first and their resource path/name second.
+    -- App methods accept a path or a directory/name pair.
     wrap_method(App, "readDataFile")
     wrap_method(App, "readBitmapDataFile")
     wrap_method(App, "readMapDataFile")
