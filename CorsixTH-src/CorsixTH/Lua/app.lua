@@ -2071,23 +2071,28 @@ function App:_checkOrFind(test_file, campaign_dir)
     end
     -- File not found, prepare to search with the found filename
     test_file = filename
-    -- Add path separator of current computer
-    folder_name = folder_name .. pathsep
+    -- Normalize separators for the current platform.
+    folder_name = folder_name:gsub("[\\/]", pathsep) .. pathsep
   elseif partial_folder and partial_file then
     -- A partial path is known
-    folder_name, test_file = partial_folder, partial_file
+    folder_name = partial_folder:gsub("[\\/]", pathsep) .. pathsep
+    test_file = partial_file
   else
     folder_name = ""
   end
-  -- Filename, and possibly folder name, are known, search for file
+  -- Filename, and possibly folder name, are known, search for file.
   local level = self.map and self.map.level_number:match("(.+[\\/])") or ""
   local campaign_folder = (self.world and self.world.campaign_info and self.world.campaign_info.folder) or ""
+  local campaign_search_dir = campaign_dir or campaign_folder
   local search_paths = {
-    -- The folder of the campaign or level file, if known
-    campaign_dir or campaign_folder,
+    -- The folder of the campaign or level file, if known.
+    campaign_search_dir .. folder_name,
+    campaign_search_dir,
+    level .. folder_name,
     level,
     self.user_campaign_dir .. folder_name,
     self.user_campaign_dir,
+    self.user_level_dir .. folder_name,
     self.user_level_dir,
   }
 
@@ -2099,11 +2104,13 @@ function App:_checkOrFind(test_file, campaign_dir)
     search_paths[#search_paths + 1] = self.standalone_campaign_dir
   end
   if self.standalone_level_dir then
+    search_paths[#search_paths + 1] = self.standalone_level_dir .. folder_name
     search_paths[#search_paths + 1] = self.standalone_level_dir
   end
 
   search_paths[#search_paths + 1] = self.campaign_dir .. folder_name
   search_paths[#search_paths + 1] = self.campaign_dir
+  search_paths[#search_paths + 1] = self.level_dir .. folder_name
   search_paths[#search_paths + 1] = self.level_dir
 
   return self:findFileInDirs(search_paths, test_file)
