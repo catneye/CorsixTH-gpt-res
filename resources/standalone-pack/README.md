@@ -42,6 +42,7 @@ Run (requires Pillow and Lua 5.1; set LUA=lua5.1 if the executable is named diff
 
 This generates:
 - a 211-entry VBlk-0 DAT/TAB sheet from the source-derived map-editor index;
+- map tiles with the engine's required 64×32-pixel isometric footprint (multi-height walls scale accordingly);
 - simple placeholder grass, paths, floors, roads, walls, doors, windows, hedges, foliage, ponds, and lamp-post art;
 - the initial 6-bit MPalette.dat and matching QData palette files.
 
