@@ -291,8 +291,12 @@ def main() -> None:
     palette_data = (DATA_DIR / "MPalette.dat").read_bytes()
     if len(palette_data) != 768:
         raise RuntimeError("Data/MPalette.dat must contain 768 palette bytes")
+    if palette_data != vblk["make_palette_bytes"]():
+        raise RuntimeError("MPalette.dat differs from the placeholder palette used by this builder")
     for name in PALETTE_NAMES:
         path = QDATA_DIR / f"{name}.pal"
+        if path.is_file() and path.read_bytes() != palette_data:
+            raise RuntimeError(f"{path} differs from Data/MPalette.dat")
         if not path.is_file():
             path.write_bytes(palette_data)
 
