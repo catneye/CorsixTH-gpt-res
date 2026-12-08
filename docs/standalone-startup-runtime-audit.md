@@ -144,3 +144,6 @@ The following engine changes are now committed in this branch:
 The generated index builder is resources/build-legacy-animation-index.py. It creates 5192 one-frame transparent CTHG animations named gpt_legacy_00000 through gpt_legacy_05191. The Handyman builder now also writes a copy of handyman.cthg into resources/standalone-pack/Graphics/build. The standalone mapping lists the legacy index first and Handyman second.
 
 This is source-level implementation only. The generated CTHG binaries and all static/map/text assets are still incomplete, and the standalone launch has not yet been attempted. The next actual game launch should occur only after the standalone pack passes its file validator.
+
+
+- The standalone manifest supports font_mode=builtin (default) or bitmap. builtin reuses the CorsixTH-embedded CP437 font sheet for all loadFontAndSpriteTable() roles, so the pack does not need any QData/Font*.DAT/.TAB files. bitmap mode retains the replacement QData font-sheet path and requires the complete runtime font list.
