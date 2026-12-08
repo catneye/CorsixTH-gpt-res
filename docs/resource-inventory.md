@@ -126,7 +126,7 @@ Some palette/background families appear in the HOSP catalogue as unused or possi
 
 - `QData/GHOST1.DAT`: loaded by `Graphics:loadGhost` and used to set a red ghost palette on wall, door and window blueprints (animation IDs 124, 126 and 130).
 - `Data/MPalette.dat`: also used to derive greyscale ghost palettes for placement previews.
-- `QData/GHOST66.DAT`: the HOSP directory catalogue marks this as used for in-game shadow casting. The current source search did not reveal a direct Lua call site, so retain it as a probable runtime dependency pending a trace of shadow rendering/native animation code.
+- `QData/GHOST66.DAT`: the HOSP directory catalogue marks this as used for in-game shadow casting. The focused source audit found the exact-name load only in AnimView; the game-side native shadow calculation derives shadows from map layers and neighbours without reading this file. Keep the catalogue claim unresolved, but do not require GHOST66.DAT in the current standalone runtime manifest.
 - `QData/GHOST2.DAT`: listed in HOSP and loaded by the separate AnimView utility; no current game-runtime call site found.
 
 ## 3. CorsixTH-owned Bitmap resources
