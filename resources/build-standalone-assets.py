@@ -80,7 +80,7 @@ def check_lua(lua: str) -> None:
         "else m[ms][#m[ms]+1]=v end; mi=mi+1; "
         "assert(mi<512, 'section 23 menu parser did not terminate'); end; "
         "assert(#m[1]>=5 and #m[2]>=2 and #m[3]>=9 and #m[4]>=3 and "
-        "#m[5]>=8 and #m[6]>=20 and #m[7]>=1 and #m[9]>=10 and #m[12]>=5, "
+        "#m[5]>=9 and #m[6]>=26 and #m[7]>=8 and #m[9]>=10 and #m[12]>=5, "
         "'section 23 menu groups are incomplete'); "
 
         "assert(#s[39]==25, 'section 39 length mismatch: '..tostring(#s[39])); "
