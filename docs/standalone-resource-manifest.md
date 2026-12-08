@@ -64,7 +64,7 @@ The New Game action currently starts numeric original level 1 and assigns TH.cam
 | Resource family | Current path / format | Consumer | Standalone requirement | Status |
 |---|---|---|---|---|
 | Language Lua definitions | CorsixTH/Lua/languages/*.lua | Strings:init() | Keep as engine language definitions or author new ones | Application-owned |
-| Original binary strings | Data/LANG-0.DAT etc. | Strings:LoadStrings() via App:readDataFile() | Replace with independently authored string tables or a new format | Not replaced |
+| Original binary strings | Data/LANG-0.DAT etc. | Legacy Strings:LoadStrings() via App:readDataFile() | Optional only when strings_mode=legacy; default strings_mode=lua uses the pack-owned Lua table | Legacy-only dependency |
 | Charset detection | CRC of QData/Font00V.dat | App:checkInstallFolder() | Remove TH-font CRC dependency; define charset in standalone manifest/config | Not replaced |
 
 ## E. Audio and video
@@ -120,7 +120,7 @@ The resource root is selected with the config setting standalone_resources. The 
 - default_campaign is a relative path from the resource root. Use forward slashes in the manifest. Parent-directory traversal and absolute paths are rejected.
 - The referenced campaign file must exist.
 
-The standalone loader checks a boot-critical resource set before continuing: main palette, map and animation sheets/tables, pointer and UI sheets, money/watch sheets, Lang-0, startup fonts, loading screen bitmap, and the complete eager QData palette set. A missing file is reported as an incomplete resource pack rather than being discovered later as an opaque graphics-loader failure.
+The standalone loader checks a boot-critical resource set before continuing: main palette, map and animation sheets/tables, pointer and UI sheets, money/watch sheets, startup fonts, loading screen bitmap, and the complete eager QData palette set. With the default strings_mode=lua it requires Lua/standalone_strings.lua and does not require Data/Lang-0.dat; Lang-0.dat is checked only when strings_mode=legacy. A missing file is reported as an incomplete resource pack rather than being discovered later as an opaque graphics-loader failure.
 
 The pack must include Graphics/file_mapping.txt. In standalone mode the engine reads this mapping from the pack's own Graphics directory regardless of the user's legacy use_new_graphics setting. The mapping must list build/legacy-animation-index.cthg first, then build/handyman.cthg and any additional CTHG files. The engine loads these files in array order and verifies the final reserved legacy ID. The existing external custom-graphics folder remains the legacy-mode behavior.
 
@@ -181,3 +181,13 @@ Therefore all standalone DAT/TAB sprite sheets must be generated with complex en
 A source scan of Lua/dialogs/resizables/map_editor.lua found 211 numeric matches including commented-out entries; 114 unique indices are active (117 values including three commented-out candidates). The highest active referenced index is 210. The map editor's built-in terrain/wall/door/window/decor presets therefore require at least 211 entries in the replacement VBlk-0 sheet if those presets are retained. The sheet may contain up to 256 indices per map layer because the map cell stores the sprite index in one byte.
 
 The standalone pack should initially preserve the map editor's VBlk index assignments 0–210 while replacing the pixels. If the tile taxonomy is redesigned, update the map editor presets and all shipped map data together.
+
+## Path-resolution follow-up
+
+The campaign and level browsers already include the standalone roots. The common
+`App:_checkOrFind()` resolver now searches both the standalone Campaigns and Levels
+roots, including relative subfolders, and normalizes slash direction for the current
+platform. Missing optional standalone browser directories are skipped rather than
+raising an `lfs.dir` error. This closes the source-level gap between discovering a
+campaign/level descriptor and resolving the files it references.
+
