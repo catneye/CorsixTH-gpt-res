@@ -393,7 +393,9 @@ return SPEC
 
     # mksheet.lua defines makeSheet(file) but does not invoke it when run as a
     # script. Load it explicitly and call the function with the generated spec.
+    bitmap_dir = MKSHEET.parent
     lua_command = (
+        "package.path = " + json.dumps(str(bitmap_dir / "?.lua") + ";") + " .. package.path; "
         "dofile(" + json.dumps(str(MKSHEET)) + "); "
         "makeSheet(" + json.dumps(str(spec_path)) + ")"
     )
