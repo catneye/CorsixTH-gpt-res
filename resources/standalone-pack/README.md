@@ -23,10 +23,13 @@ The standalone manifest must declare:
     format_version=1
     charset=cp437
     font_mode=builtin
+    strings_mode=lua
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
 With font_mode=builtin, standalone UI text uses CorsixTH's embedded CP437 font; no QData/Font*.DAT/.TAB files are needed. This is the lightweight English/CP437 profile. For a Russian/Mik UI, set charset=mik and font_mode=bitmap, then supply all runtime QData font pairs.
+
+The initial strings_mode=lua table in Lua/standalone_strings.lua supplies safe placeholders for legacy numeric string IDs and removes the Lang-0.dat dependency. Replace those placeholders with authored content as the standalone game is developed.
 
 The pack is intentionally incomplete until the static graphics, palettes,
 language strings, maps, and campaign are authored. Do not configure this
