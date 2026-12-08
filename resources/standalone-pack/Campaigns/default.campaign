@@ -1,0 +1,17 @@
+name = "Standalone Bootstrap"
+
+description = "A temporary CorsixTH example map used to validate the standalone resource pack."
+
+description_table = {
+  en = "A temporary example scenario for testing the standalone graphics and resource loaders.",
+}
+
+movie = false
+
+levels = {
+  "example.level",
+}
+
+winning_text_table = {
+  en = "The standalone bootstrap scenario has been completed.",
+}
