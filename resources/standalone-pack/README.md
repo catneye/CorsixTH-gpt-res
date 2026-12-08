@@ -26,7 +26,7 @@ The standalone manifest must declare:
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
-With font_mode=builtin, standalone UI text uses CorsixTH's embedded CP437 font; no QData/Font*.DAT/.TAB files are needed. Set font_mode=bitmap to use replacement bitmap fonts instead (all runtime QData font pairs then become required).
+With font_mode=builtin, standalone UI text uses CorsixTH's embedded CP437 font; no QData/Font*.DAT/.TAB files are needed. This is the lightweight English/CP437 profile. For a Russian/Mik UI, set charset=mik and font_mode=bitmap, then supply all runtime QData font pairs.
 
 The pack is intentionally incomplete until the static graphics, palettes,
 language strings, maps, and campaign are authored. Do not configure this
