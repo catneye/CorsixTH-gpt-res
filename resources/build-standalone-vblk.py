@@ -204,16 +204,23 @@ def make_inside_tile(sprite_id: int, desc: str) -> Image.Image:
 
 def make_road_tile(sprite_id: int, desc: str) -> Image.Image:
     image, draw = new_tile(TILE_WIDTH, TILE_HEIGHT)
-    draw_floor(image, draw, color("asphalt"), color("asphalt_dark"), "concrete")
     lower = desc.lower()
-    line_color = color("road_white") if "white" in lower else color("road_yellow")
-    if "north-south" in lower:
-        draw.line((16, 1, 16, 15), fill=line_color, width=1)
-    elif "west" in lower or "east" in lower:
-        x = 5 if "west" in lower else 26
-        draw.line((x, 7, x + (1 if x < 16 else -1), 9), fill=line_color, width=2)
-    else:
-        draw.line((4, 8, 28, 8), fill=line_color, width=1)
+    if "concrete" in lower and "road" not in lower:
+        draw_floor(image, draw, color("concrete"), color("concrete_light"), "concrete")
+        return image
+
+    draw_floor(image, draw, color("asphalt"), color("asphalt_dark"), "concrete")
+    if "line" in lower:
+        line_color = color("road_white") if "white" in lower else color("road_yellow")
+        if "north-south" in lower:
+            draw.line((16, 1, 16, 15), fill=line_color, width=1)
+        elif "west" in lower or "east" in lower:
+            x = 5 if "west" in lower else 26
+            draw.line((x, 7, x + (1 if x < 16 else -1), 9), fill=line_color, width=2)
+        else:
+            draw.line((4, 8, 28, 8), fill=line_color, width=1)
+        if "double" in lower:
+            draw.line((4, 6, 28, 6), fill=line_color, width=1)
     if "red" in lower:
         draw.line((25, 5, 28, 8, 25, 11), fill=color("flower_red"), width=2)
     return image
@@ -319,12 +326,12 @@ def make_sprite(sprite_id: int, row: dict[str, str]) -> Image.Image:
 
     if "lamp post" in desc.lower():
         return make_lamp_tile(height, desc)
+    if row["type"] == "road" or category == "road":
+        return make_road_tile(sprite_id, desc)
     if category == "outside_ground":
         return make_outside_tile(sprite_id, desc)
     if category == "interior_floor":
         return make_inside_tile(sprite_id, desc)
-    if category == "road":
-        return make_road_tile(sprite_id, desc)
     if category == "pond":
         return make_pond_tile(desc)
     if category in ("north_wall", "west_wall"):
