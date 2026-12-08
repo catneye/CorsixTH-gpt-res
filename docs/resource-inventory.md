@@ -558,3 +558,38 @@ The user's complete `find CorsixTH/Bitmap -maxdepth 2 -type f` output establishe
 **Runtime classification limits:** the demo trace confirms `aux_ui` DAT/TAB and menu DAT/PAL reads. The source eagerly loads the palettes `bootstrap_font.pal`, `lose.pl8`, all three menu palettes, `winlevel.pl8`, and `tree_ctrl.pal`. The tree-control DAT/TAB sheet is lazy-loaded by its dialog; the trace should be consulted separately before asserting whether that dialog was exercised. Individual BMPs, SPEC files and Lua build tools are not runtime dependencies of the installed game when their generated outputs are present. The BMP/SPEC/tool sources are nevertheless required to reproduce or modify the application-owned artwork.
 
 **Revised evidence boundary:** the local Bitmap file tree is complete for the reported depth; the local README and both active sprite specifications have now been reviewed. The README is stale relative to `aux_ui.spec`. Exact byte-for-byte reproduction of the generated sheets would still require auditing the local build scripts and source BMP dimensions/palettes.
+
+
+### 14.7 Local campaign and level directories (2026-12-08)
+
+The user's local listing establishes the following application-owned level data:
+
+- `Campaigns/` contains campaign descriptors (`.campaign`), CorsixTH level configurations (`.level`), and paired map files (`.map`). The observed tree includes `ChrizmanTV.campaign`, `example.campaign`, and map/config pairs for Coffalot, Dethsdaw, Four Corners, Greyham Gardens, Holby, Hoppalong, Royal Hospital, Snuffit Sands, Tufflook, Upper Pukington, Wishinwell, and Writhe.
+- `Levels/` contains standalone/custom level configurations and maps (avatar, confined_v5, example, finisham, st.peter's), the demo configuration `demo.level`, and the five original-campaign overlays `original05.level`, `original07.level`, `original08.level`, `original11.level`, and `original12.level`.
+- The local listing contains no image or sprite payloads in either directory. These files are level/campaign data, not replacements for the game's graphics assets.
+
+The Lua source path audit establishes an important distinction:
+
+- `Map:load()` treats a numeric level argument as an original campaign level. It loads the binary map supplied through `map_file`, then loads original difficulty configuration: `EASY00.SAM` / `FULL00.SAM` / `HARD00.SAM`, followed by the corresponding per-level `EASYxx.SAM` / `FULLxx.SAM` / `HARDxx.SAM`. For levels 05, 07, 08, 11, and 12 it additionally loads the corresponding CorsixTH `Levels/originalNN.level` overlay.
+- When the game detects demo data, numeric level loading instead loads CorsixTH's `Levels/demo.level` configuration.
+- A non-numeric/custom level loads the map file supplied by the campaign/level configuration and then loads the corresponding CorsixTH `.level` configuration. The source documentation says named levels are looked up in `Levels` and/or `Campaigns`.
+- `App` constructs a campaign directory and a user-campaign directory; user campaign data is therefore a separate source from the built-in campaign tree.
+
+**Standalone implication:** shipping the existing `.campaign` and `.level` files alone does not remove original campaign dependencies. A standalone profile must explicitly choose a complete custom campaign/level set or provide replacements for original campaign map/configuration data. The five `originalNN.level` files are compatibility overlays for original levels, not a complete replacement campaign.
+
+**Evidence boundary:** the local file listing confirms names and sizes, not the semantic contents of each individual campaign descriptor or level file. The loader behavior above is based on the audited Lua source; the exact local campaign-loading implementation should be checked against the user's local revision before implementation.
+
+### 14.8 Local custom graphics directory and CTHG mapping
+
+The user's local `CorsixTH/Graphics/` listing contains exactly:
+
+- `file_mapping.txt`
+- `handyman.cthg`
+
+The mapping file in the resources repository branch `handyman-full-sprite-set` contains one entry: `build/handyman.cthg`. The user-visible local listing reports a compiled `handyman.cthg` of 299,804 bytes. This is the Handyman custom animation payload; it is not a replacement for the base Theme Hospital animation sheet, map block sheet, static object sprites, or the UI sheets.
+
+The upstream `Graphics` loader reads `file_mapping.txt` only when `use_new_graphics` is enabled, then iterates the listed files and loads each CTHG file as custom animations. The ordinary animation path still loads the original `VSPR-0.DAT` and original `VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, and `VELE-1.ANI` before appending the custom CTHG resources. Thus the current mapping is additive and does not establish a standalone graphics mode.
+
+**Standalone implication:** keep the Handyman CTHG payload as one replaceable/additive animation family, but do not count it as evidence that the base character/world animation set has been replaced. The standalone graphics profile still needs a complete base animation set and migration of original numeric animation references, plus static/map/UI art.
+
+**Evidence boundary:** the directory listing establishes the two local files and their sizes. The mapping content cited above comes from the current resources-repository branch; the user's local `file_mapping.txt` content and exact local `graphics.lua` revision should be compared before relying on byte-for-byte equivalence.
