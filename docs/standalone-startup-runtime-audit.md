@@ -244,3 +244,10 @@ The standalone `default.campaign` -> `example.level` -> `Example.map` chain is t
 Movie startup does not require Theme Hospital movie files: `MoviePlayer:init()` tolerates missing `Anims/` and `Intro/` directories, and only records discovered movies. The standalone campaign sets `movie = false`, and the custom-campaign New Game path does not need the original level-advance movie. Movie assets can remain absent for the first playable bootstrap.
 
 The New Game dialog itself still probes `Levels/Easy01.SAM` and `Levels/Hard01.SAM` to decide which legacy difficulty options to display. In a standalone pack those probes simply return false; the dialog retains its single default difficulty option, and its standalone start handler ignores that legacy difficulty and loads the manifest campaign.
+
+
+## 11. Movie-player startup had an unconditional legacy bitmap-font dependency
+
+The initial audit had incorrectly treated movie assets as fully optional after confirming that missing movie directories were tolerated. A deeper call-chain review found that `MoviePlayer:init()` unconditionally loaded `QData/Font39V` and `QData/Font40V` before scanning for movies. The standalone manifest selects `font_mode=builtin`, and the standalone asset builder does not generate those legacy bitmap fonts. Thus the first standalone startup would fail in movie-player initialization despite having no movies and despite the validator passing.
+
+Fixed in `CorsixTH/Lua/movie_player.lua`: scan the `Anims/` directory first, then load the two lose-overlay fonts only if at least one lose movie was actually discovered. Packs without lose movies no longer require those original font sheets. Existing installations with lose movies retain the original behavior. This is a source-level fix, not yet compiled or runtime-tested.
