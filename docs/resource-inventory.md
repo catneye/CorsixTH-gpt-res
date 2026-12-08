@@ -362,3 +362,65 @@ A focused audit of `Src/th_lua_anims.cpp`, `Src/th_gfx.h`, and `Src/th_gfx.cpp` 
 - The Lua binding exposes `setCanvas()` and `loadCustom()`; canvas must be set before CTHG data is loaded.
 
 This narrows the replacement problem: a standalone animation profile can likely use CTHG-only loading, provided all original numeric animation references in Lua are remapped or replaced with CTHG named groups. The ordinary static sprite/map sheets remain a separate issue: `TH.sheet():load()` still expects the TAB/DAT sprite table and chunk format, and the map renderer consumes a configured sheet for its tile layers.
+
+
+## 13. Runtime trace: demo-level session (2026-12-08)
+
+A first runtime trace was captured from the user's local build and demo data directory. The log starts at 15:58:43 UTC and continues through 16:07:14 UTC (about 8 minutes 31 seconds). It includes startup, main menu, loading and playing the demo level, lazy UI loads, sound archive access, and autosaves. The run is a **demo-only sample**, not a full campaign or exhaustive screen audit. Raw evidence: uploaded `corsixth-resource-trace.log` from this session.
+
+### 13.1 Confirmed original Theme Hospital resources read
+
+The following paths were observed through the traced runtime readers or direct file opens. They are confirmed reads in this particular session, not a claim that the list is complete for the full game.
+
+**Core Data resources**
+- `Data/VBLK-0.DAT/.TAB` — map block/tile sheet.
+- `Data/VSPR-0.DAT/.TAB` — main sprite sheet.
+- `Data/VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, `VELE-1.ANI` — original animation tables.
+- `Data/MPALETTE.DAT` — main palette.
+- `Data/MPOINTER.DAT/.TAB` — cursor sheet.
+- `Data/PANEL02V.DAT/.TAB` — bottom panel.
+- `Data/PULLDV.DAT/.TAB` — pull-down/dialog panel. The log shows both `PullDV` and `PulldV`; these normalize to the same case-insensitive resource.
+- `Data/WATCH01V.DAT/.TAB` — watch/timer.
+- `Data/LANG-0.DAT` — original English string table.
+- `DataM/DEMO.DAT` — read as the demo-installation marker, not a graphics asset.
+
+**QData palettes and raw images**
+- Palettes: `AREA01V.PAL`, `AWARD01V.PAL`, `AWARD02V.PAL`, `BID01V.PAL`, `BRIEF01V.PAL`, `CRED01V.PAL`, `FAME01V.PAL`, `FAX01V.PAL`, `LOAD01V.PAL`, `MAIN01M.PAL`, `PREF01V.PAL`, `SCORE01V.PAL`.
+- Raw images observed: `LOAD01V.DAT`, `FACE01V.DAT`, `FAX01V.DAT`.
+
+**QData sprite tables / fonts / placement**
+- Dialog sheets observed: `FAX02V.DAT/.TAB`, `REQ04V.DAT/.TAB`, `REQ05V.DAT/.TAB`, `REQ09V.DAT/.TAB`, `REQ10V.DAT/.TAB`, `REQ11V.DAT/.TAB`.
+- Font sheets observed: `FONT00V`, `FONT01V`, `FONT02V`, `FONT05V`, `FONT16V`, `FONT39V`, `FONT40V`, `FONT50V`, `FONT51V`, `FONT124V` (each observed as .DAT and .TAB).
+- `QData/GHOST1.DAT` — placement ghost resource.
+- `QData/SPOINTER.DAT` — startup validation read.
+
+**Sound and movies**
+- `Sound/Data/SOUND-0.DAT` — sound/speech archive read directly by the audio subsystem.
+- `Sound/Midi/MIDIDEM.TXT` — MIDI track metadata read after listing the MIDI directory.
+- `Anims/WINLEVEL.SMK` — startup existence/size validation and a movie URI handoff were observed. The trace proves the URI was passed to the movie subsystem; it does not prove that the native decoder consumed the entire movie.
+
+### 13.2 CorsixTH-owned and user-owned paths seen in the same trace
+
+These are not Theme Hospital replacement assets:
+- CorsixTH Bitmap resources: `bootstrap_font.pal`, `lose.pl8`, `winlevel.pl8`, `tree_ctrl.pal/.tab/.dat`, `aux_ui.tab/.dat`, and `mainmenu720.pal/.dat`.
+- CorsixTH language Lua files under `CorsixTH/Lua/languages/` were enumerated/opened to build the language set.
+- The custom graphics mapping and `resources/custom-graphics/build/handyman.cthg` were opened from the user's resource checkout.
+- User config, hotkeys, enabled-mod list, mod Lua files, game log and autosave files under `~/.config/CorsixTH` were accessed. These must remain outside the replaceable game-resource package.
+
+### 13.3 Startup probes and non-read observations
+
+- Startup validation probed `ANIMS/WINLEVEL.SMK`, `LEVELS/LEVEL.L1`, and `DATA/BUTTON01.DAT` with `fileExists` / `fileSize`. The level file was then actually read; the other two were validation/feature probes in this trace.
+- `QData/SPointer.dat`, `QData/Font00V.dat`, `DataM/Demo.dat`, `Levels/Level.L1` and `Data/VBlk-0.tab` were read during install detection.
+- The selected demo map `CorsixTH/Levels/demo.level` was read in addition to the original `LEVELS/LEVEL.L1` check.
+- `Sound/Midi`, `Anims`, and `Intro` were enumerated. Enumeration does not mean every file in those directories was opened.
+- The `WINLEVEL.SMK` URI was handed to the movie layer. Native decoder reads after URI handoff are outside this Lua trace.
+
+### 13.4 What this run changes in the inventory
+
+1. Confirms actual runtime use of the core VSPR/VBLK/ANI resources, MPalette, cursor, panel, pull-down, watch, selected fonts, dialog sheets, raw UI images, GHOST1, LANG-0, SOUND-0, and MIDI metadata in the demo configuration.
+2. Confirms that lazy dialog and font resources are loaded during play, not all at initial startup.
+3. Confirms the demo startup still depends on original install-layout checks and reads even though CorsixTH subsequently loads its own `demo.level`.
+4. Confirms that the movie path is discovered and handed off, but not that a movie played.
+5. Does not exercise full-game-only screens, all room/machine/staff animations, all languages/audio archives, campaign progression, awards, bank/research/policy dialogs, level transitions, or optional FFmpeg playback. Absence of those resources from this trace is not evidence that they are unnecessary.
+
+The next trace pass should use a full-game data set and deliberately visit the remaining optional screens and gameplay situations. The current trace is sufficient to start designing the provider and migration work, but not to close the inventory.
