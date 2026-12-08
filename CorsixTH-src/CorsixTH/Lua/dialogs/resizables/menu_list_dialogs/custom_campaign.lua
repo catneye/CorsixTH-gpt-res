@@ -37,6 +37,9 @@ function UICustomCampaign:UICustomCampaign(ui)
 
   self.unique_names, self.campaigns, self.duplicates = {}, {}, 0
   self.paths_table = {ui.app.campaign_dir, ui.app.user_campaign_dir}
+  if ui.app.standalone_campaign_dir then
+    table.insert(self.paths_table, 1, ui.app.standalone_campaign_dir)
+  end
   self:_createCampaignList()
   local campaign_count = self.duplicates > 0 and 9 or 10
   table.sort(self.campaigns, function(a,b) return a.name < b.name end)
