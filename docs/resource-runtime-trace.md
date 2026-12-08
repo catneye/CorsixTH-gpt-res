@@ -4,13 +4,13 @@ This procedure records resource access by a running CorsixTH process. It is inte
 
 ## Scope and compatibility
 
-The patch point below is in `CorsixTH/Lua/app.lua`, inside `App:init()`, immediately after:
+The patch point below is in `CorsixTH/Lua/app.lua`, inside `App:init()`, immediately after the filesystem module is loaded. Depending on the engine revision, the line is either `cth_require("filesystem")` or `corsixth.require("filesystem")`. In the user's tested local revision it is:
 
 ```lua
-cth_require("filesystem")
+  corsixth.require("filesystem")
 ```
 
-and before:
+The insertion is before:
 
 ```lua
 local good_install_folder, error_message, charset = self:checkInstallFolder()
@@ -28,7 +28,7 @@ It does not log the content of any file.
 
 ## Apply the patch automatically (recommended)
 
-The repository includes `tools/apply-resource-trace.py`. From the resource repository checkout, run:
+The repository includes `tools/apply-resource-trace.py`. It recognizes either supported filesystem-require spelling and refuses to patch unless exactly one is present. From the resource repository checkout, run:
 
 ```bash
 python3 tools/apply-resource-trace.py ~/game/CorsixTH/CorsixTH-src/CorsixTH/Lua/app.lua
@@ -153,3 +153,10 @@ For each unique path, classify it as one of:
 7. unresolved.
 
 Do not infer that a resource is mandatory merely because it appears in the log. Conversely, absence from one run is not proof of irrelevance: lazy or conditional paths may not have been exercised.
+
+
+## First captured run (2026-12-08)
+
+The first trace from the user's local demo installation has been captured and documented in the runtime section of [resource-inventory.md](resource-inventory.md). It covers startup, the main menu, loading and playing the demo level, selected lazy dialogs/fonts, sound archive access, and autosaves. It does not cover the full-game-only screens or all optional systems.
+
+The user supplied the trace file while the task was in progress. Before removing the instrumentation, confirm that the game session has ended and the trace is complete. Then run the removal command above. The helper retains the original `app.lua.resource-trace.bak`; do not overwrite or delete that backup until the patched file has been compared with it.
