@@ -1488,6 +1488,7 @@ function App:checkStandaloneResourceFolder(path)
     "QData/Town01V.pal",
     "Graphics/file_mapping.txt",
     "Graphics/build/legacy-animation-index.cthg",
+    "Graphics/build/handyman.cthg",
   }
   local missing = {}
   for _, filename in ipairs(required_files) do
@@ -1522,6 +1523,7 @@ function App:checkInstallFolder()
   self.fs = FileSystem()
   self.using_standalone_resources = false
   self.standalone_default_campaign = nil
+  self.standalone_legacy_animation_count = nil
 
   if self.config.standalone_resources and self.config.standalone_resources ~= "" then
     return self:checkStandaloneResourceFolder(self.config.standalone_resources)
