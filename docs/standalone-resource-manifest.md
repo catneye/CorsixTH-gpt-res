@@ -174,6 +174,6 @@ Therefore all standalone DAT/TAB sprite sheets must be generated with complex en
 
 ## Map block sheet index requirement
 
-A source scan of Lua/dialogs/resizables/map_editor.lua found 211 numeric VBlk references covering 117 unique indices, with a maximum referenced index of 210. The map editor's built-in terrain/wall/door/window/decor presets therefore require at least 211 entries in the replacement VBlk-0 sheet if those presets are retained. The sheet may contain up to 256 indices per map layer because the map cell stores the sprite index in one byte.
+A source scan of Lua/dialogs/resizables/map_editor.lua found 211 numeric matches including commented-out entries; 114 unique indices are active (117 values including three commented-out candidates). The highest active referenced index is 210. The map editor's built-in terrain/wall/door/window/decor presets therefore require at least 211 entries in the replacement VBlk-0 sheet if those presets are retained. The sheet may contain up to 256 indices per map layer because the map cell stores the sprite index in one byte.
 
 The standalone pack should initially preserve the map editor's VBlk index assignments 0–210 while replacing the pixels. If the tile taxonomy is redesigned, update the map editor presets and all shipped map data together.
