@@ -500,3 +500,28 @@ However, these four names do not occur in the inspected upstream snapshot's Lua 
 The literal upstream loader-callsite sweep supports the resource-family coverage in sections 2–3 and adds an explicit Unicode TTF dependency. It also exposed the four local-build menu bitmap resources that the public upstream source audit cannot explain.
 
 The remaining critical source-level boundary is now the exact local engine revision: its additional menu bitmap loading path, any other local-only resource loaders, and its exact native/Lua changes must be checked before declaring the inventory complete for the user's build. The next local-source check should inspect the implementation that loads mainmenu720.dat and its palette family, then compare the local graphics.lua, ui.lua, app.lua, audio.lua, map.lua, and movie_player.lua against the upstream snapshot.
+
+
+### 14.6 Local Bitmap directory: file-level inventory and loader behavior
+
+The user's local engine checkout contains `CorsixTH/Bitmap` (not a top-level `Bitmap` directory). The following files were confirmed by a local filesystem listing on 2026-12-08:
+
+| Family | Files observed | Classification / evidence |
+|---|---|---|
+| Main-menu backgrounds | `mainmenu480.bmp/.dat/.pal`, `mainmenu720.bmp/.dat/.pal`, `mainmenu1080.bmp/.dat/.pal` | CorsixTH-owned indexed backgrounds. BMP files are source images; DAT/PAL are runtime format. The demo trace confirmed reads of `mainmenu720.dat` and all three palette files. |
+| Auxiliary UI sheet | `aux_ui.dat/.tab/.spec` | CorsixTH-owned sprite sheet. DAT/TAB were read in the demo trace; SPEC is a build/specification input, not a runtime read established by the trace. |
+| Tree-control sheet | `tree_ctrl.dat/.tab/.pal/.spec` | CorsixTH-owned tree/list UI sheet. DAT/TAB/PAL were read in the demo trace; SPEC is a build/specification input, not a runtime read established by the trace. |
+| Bootstrap font assets | `bootstrap_font.bmp/.dat/.tab/.pal` | CorsixTH-owned bootstrap-font source/build assets. The palette is read by Graphics; the native bootstrap font data is also compiled into `Src/bootstrap.cpp` by `Bitmap/mkbootstrap.lua`. The listing alone does not establish that loose DAT/TAB are runtime reads. |
+| End-screen palettes | `lose.pl8`, `winlevel.pl8` | CorsixTH-owned palette files loaded by Graphics. Their corresponding screen flows still need explicit runtime exercise. |
+
+The local source confirms these path rules:
+
+- `App:getBitmapDir()` resolves `--bitmap-dir` or defaults to `Bitmap`, relative to the application bitmap data directory.
+- `App:readBitmapDataFile(filename)` concatenates that directory and opens the file with `io.open(..., "rb")`; it optionally decompresses RNC data.
+- `App:readDataFile("Bitmap", filename)` dispatches to `readBitmapDataFile`, bypassing the ordinary `FileSystem:readContents` provider.
+- `Graphics:loadRaw(name, width, height, dir, ...)` defaults to 640×480, directory `QData`, and palette `name .. ".pal"`; for the `Bitmap` directory it reads `.dat` and a separately loaded palette. It truncates the data to `width * height` bytes before creating the bitmap.
+- The main-menu code selects a background size and calls `loadRaw("mainmenu" .. bg_size[2], ... , "Bitmap")`. This is consistent with the local files and the runtime trace.
+
+**Replacement implication:** Bitmap assets are part of the CorsixTH application resource set, not the Theme Hospital data set. A standalone provider must either preserve this separate application-owned resource root or explicitly virtualize the Bitmap reader as well; wrapping only `app.fs` or ordinary `readDataFile` reads will miss the direct `io.open` path. Keep build inputs (`.bmp`, `.spec`) distinct from runtime deliverables (`.dat`, `.tab`, palettes).
+
+**Evidence boundary:** this local listing covered the named asset families above, not every file in `CorsixTH/Bitmap`. The complete directory listing and `Bitmap/readme.md` / build scripts still need review before closing the application-owned asset inventory.
