@@ -99,3 +99,35 @@ A standalone profile is complete only when all of the following pass without a T
 8. Sound effects, speech, music, and any shipped movies work or are deliberately disabled/replaced.
 9. Resource tracing shows no attempts to read original Theme Hospital paths.
 10. The legacy Theme Hospital profile still starts and behaves as before.
+
+
+## Standalone pack manifest format (engine support added)
+
+The resource root is selected with the config setting standalone_resources. The root must contain a UTF-8 text file named corsixth-standalone.txt with these required keys:
+
+    format_version=1
+    charset=cp437
+    default_campaign=Campaigns/default.campaign
+
+- format_version must be 1.
+- charset must be cp437 or mik. It replaces the legacy Font00V CRC-based charset detection.
+- default_campaign is a relative path from the resource root. Use forward slashes in the manifest. Parent-directory traversal and absolute paths are rejected.
+- The referenced campaign file must exist.
+
+The standalone loader checks a boot-critical resource set before continuing: main palette, map and animation sheets/tables, pointer and UI sheets, money/watch sheets, Lang-0, startup fonts, loading screen bitmap, and the complete eager QData palette set. A missing file is reported as an incomplete resource pack rather than being discovered later as an opaque graphics-loader failure.
+
+The pack may include a Graphics/file_mapping.txt and CTHG files. In standalone mode the engine reads this mapping from the pack's own Graphics directory regardless of the user's legacy use_new_graphics setting. The existing external custom-graphics folder remains the legacy-mode behavior.
+
+The New Game action loads default_campaign through the existing custom-campaign loader. The campaign and level browsers also include the standalone pack's Campaigns and Levels directories.
+
+### Current implementation boundary
+
+The engine-side standalone profile plumbing is now committed in the resource repository:
+
+- config_finder.lua: standalone_resources setting;
+- app.lua: standalone manifest/root validation and pack-owned campaign/level/graphics paths;
+- graphics.lua: standalone pack's custom animation mapping;
+- dialogs/resizables/new_game.lua: New Game routes to the manifest's default campaign;
+- custom_campaign.lua and custom_game.lua: standalone pack campaign/level discovery.
+
+This is startup and content-root plumbing only. It does not create replacement assets. The pack still needs the required files in the manifest's expected legacy-compatible formats, a complete custom campaign/map, and replacements for all remaining original graphics/string/audio resources. No local game launch has been requested or performed yet; the first launch test is a deliberate critical checkpoint after a minimally complete pack is assembled.
