@@ -1,6 +1,6 @@
 # Standalone resource package: architecture proposal
 
-Status: design derived from the static source audit. This is not an engine implementation and does not claim that a standalone build is already possible.
+Status: updated 2026-12-08. The engine now has standalone resource-root and New Game plumbing, plus a CTHG-only animation path. The resource pack is incomplete and has not yet passed a standalone game launch.
 
 ## 1. Objective and boundary
 
@@ -8,115 +8,110 @@ The target is a CorsixTH distribution that can start and play without any Theme 
 
 CorsixTH-owned UI assets and the compiled-in bootstrap font are a separate resource family. They can remain CorsixTH assets, but should be shipped explicitly with the standalone package and must not be confused with original Theme Hospital assets.
 
-## 2. Why the current custom graphics mapping is not enough
+## 2. Animation replacement: CTHG-only with preserved numeric IDs
 
-The current `Graphics:loadAnimations()` flow first loads the original sprite sheet (`VSPR-0.DAT`) and the four original animation tables (`VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, `VELE-1.ANI`). It then calls `loadCustom()` for CTHG files listed by `file_mapping.txt`.
+The legacy Graphics:loadAnimations() path loads VSPR-0.DAT/.TAB and four ANI tables, then appends CTHG files. That behavior remains unchanged in legacy mode.
 
-The CTHG loader has an important capability: each CTHG file contains its own sprite count, sprite pixel data, animation frames, and named animation groups. The native `animation_manager::load_custom_animations()` constructs a new `sprite_sheet` for the CTHG sprites and appends the associated records. Its data structures begin with zero counts in a newly created `TH.anims()`, so the loader does not inherently require the original animation tables to have been loaded first. The Lua binding exposes `setCanvas()` and `loadCustom()`, allowing a standalone path to create an animation manager, set its canvas, and load only CTHG files.
+Standalone mode now takes a separate path:
+- create a fresh TH.anims() manager;
+- set its canvas;
+- skip the original VSPR and ANI files;
+- load the CTHG files listed by the pack-owned Graphics/file_mapping.txt.
 
-This means the animation subsystem may be made independent of `VSPR-0.DAT` and the four original `.ANI` tables without inventing a new native animation format. The existing `Graphics:loadAnimations()` function still unconditionally loads the original files, so a separate standalone branch is required. More importantly, all gameplay references to original numeric animation IDs must be migrated to IDs/groups provided by the replacement CTHG set. Named CTHG groups can be retrieved through the existing `getAnimations(tile_size, name)` binding. The CTHG route is therefore technically promising, but it does not automatically remap the many original numeric IDs used throughout Lua.
+The remaining challenge was that Lua gameplay code contains many numeric animation IDs. The source and runtime evidence establish a legacy animation range of 5192 entries: the first Handyman CTHG animation in the current legacy profile is assigned ID 5192. The standalone pack therefore reserves IDs 0–5191 using a generated CTHG index file containing one transparent placeholder animation per ID. The real named CTHG animations are loaded after this index and receive IDs starting at 5192.
 
-The static map has a separate requirement. The native map renderer draws floor, north-wall, west-wall, and UI tile layers from one configured sprite sheet. The ordinary `TH.sheet():load()` interface reads the legacy TAB/DAT sprite-table/chunk format. The upstream native reader documents the TAB record as exactly six bytes: a 32-bit little-endian offset into DAT, followed by one-byte width and one-byte height. It decodes each sprite's chunk stream from that offset. This makes a replacement sheet generator feasible without using any original image data, but the generator must emit the expected chunk encoding and the selected `complex` mode must match the DAT stream.
+This preserves the existing numeric ID contract without editing hundreds of Lua definitions. As replacement art is completed, placeholder entries can be replaced with actual animation frames at the corresponding IDs. The named groups in later CTHG files remain discoverable through getAnimations(tile_size, name).
 
-Map tile cells store four layers (`ground`, `north_wall`, `west_wall`, `ui`). For each layer, the lower byte is the sprite index and the upper byte contains draw flags. The native map renderer uses the sheet supplied through `Map:setBlocks()`. Therefore, a new map-art set can retain the existing binary table/chunk interface while replacing all pixel data, but it must either preserve the numeric tile IDs expected by map files or migrate every map's tile IDs together with the sheet.
+The order of files in file_mapping.txt is significant. The engine now iterates that array with ipairs; the legacy index must be first. The standalone loader verifies that the last reserved name resolves to the declared final legacy ID.
 
-## 3. Recommended first implementation: directory-based resource package
+This path removes the original VSPR-0 and four ANI files from the standalone animation dependency set. It does not remove the need for a new static VBlk map sheet, other UI sheets, palettes, fonts, or map data.
 
-Start with a directory package, not a compressed archive. This is the lowest-risk format because existing game code and the movie decoder already understand filesystem paths and file URIs.
 
-Proposed layout (names are provisional):
 
-```text
-CorsixTH-standalone/
-  resource-pack/
-    manifest.lua
-    Data/
-    QData/
-    Levels/
-    Sound/
+## 3. Directory package layout and manifest
+
+The first standalone package uses a physical directory root and retains the familiar Data/QData/Levels/Sound directory names where this avoids rewriting verified loaders.
+
+    <resource-root>/
+      corsixth-standalone.txt
       Data/
-      Midi/
-    Anims/
-    Intro/
-    Bitmap/
-    Graphics/
-      Animations/
-      Fonts/
-  UserData/
-```
+      QData/
+      Levels/
+      Campaigns/
+      Sound/
+        Data/
+        Midi/
+      Anims/       optional
+      Intro/       optional
+      Graphics/
+        file_mapping.txt
+        build/
+          legacy-animation-index.cthg
+          handyman.cthg
 
-The manifest should declare at least:
-- package schema version and package identifier;
-- minimum/maximum supported CorsixTH resource API version;
-- graphics profile identifier and required replacement atlas/table files;
-- language/charset policy;
-- available levels and campaigns;
-- sound/music/movie feature flags and their resource locations;
-- optional resources and fallback policy.
+CorsixTH-owned Bitmap assets remain in the engine's own Bitmap directory; they are not Theme Hospital dependencies and are not copied into the game-content root.
 
-Do not copy the original Theme Hospital directory structure blindly. Keep compatibility path names only where they simplify a verified loader path. Package metadata should be the source of truth for what is required.
+The text manifest corsixth-standalone.txt requires:
 
-## 4. Resource provider contract
+    format_version=1
+    charset=cp437
+    legacy_animation_count=5192
+    default_campaign=Campaigns/default.campaign
 
-Add a resource-provider abstraction with a stable virtual path namespace. The first implementation can use directory roots only.
+The default campaign path is relative to the resource root. The engine rejects absolute paths and parent-directory traversal. The selected charset is taken from the manifest rather than from the original Font00V CRC.
 
-Required operations:
-- `readContents(path)`;
-- `listFiles(path)`;
-- `fileExists(path)`;
-- `fileSize(path)`;
-- `fileUri(path)` for resources consumed by external decoders.
 
-The provider should resolve paths in a deterministic order, for example:
-1. active standalone package;
-2. CorsixTH-owned built-in/resource directory;
-3. optional legacy Theme Hospital provider, only when legacy mode is explicitly selected.
 
-For the standalone mode, the third layer must be disabled: a missing package resource must fail clearly rather than silently falling back to an original Theme Hospital file. This prevents accidental mixed-art installations.
+## 4. Resource-root contract
 
-The existing `FileSystem` abstraction is the natural integration point for ordinary reads and directory enumeration. However, the current code has bypasses that must be migrated or explicitly handled:
-- `App:readBitmapDataFile()` opens files directly with `io.open`;
-- `App:readMapDataFile()` accepts absolute paths and otherwise reads from `Levels`;
-- `Graphics:loadAnimations()` opens CTHG files directly;
-- custom TTF font loading checks configured/compiled/local filesystem paths;
-- `Audio` reads sound archive data directly and uses filesystem enumeration for MIDI;
-- `MoviePlayer` enumerates movie folders and passes file URIs to the native decoder.
+The first implementation does not add a layered overlay filesystem. In standalone mode, the existing FileSystem is rooted directly at the standalone resource directory. A missing game-content resource must fail; it must not fall through to a Theme Hospital directory.
 
-A virtual archive provider cannot safely implement `fileUri` by returning a made-up path. If compressed/archive packages are desired later, movies need either temporary extraction/materialization or a native decoder API that reads through the provider.
+The current FileSystem methods continue to serve ordinary Data, QData, Levels, Sound, Anims, and Intro reads/enumeration. The separate paths are:
+
+- CorsixTH-owned Bitmap data remains read by App:readBitmapDataFile() from the engine's Bitmap directory.
+- CTHG files are opened from the pack-owned Graphics directory named by the standalone root.
+- Campaign and level descriptors use full paths inside the pack; map files are resolved relative to their campaign folder.
+- Savegames, screenshots, logs, user campaigns, and user levels remain in user-configured directories, outside the shipped pack.
+- Optional TTF fonts and SoundFonts remain external dependencies unless a redistributable font/SoundFont is bundled deliberately.
+
+Audio archives and movie discovery already use the rooted FileSystem. Movies still require physical file URIs for the native decoder; the directory package satisfies that requirement without archive extraction.
+
+
 
 ## 5. Startup and install validation
 
-Current startup validation is explicitly Theme Hospital-specific:
-- `App:checkInstallFolder()` constructs a FileSystem rooted at `theme_hospital_install`;
-- it requires `Data/VBlk-0.tab`, `Levels/Level.L1`, and `QData/SPointer.dat`;
-- it reads `QData/Font00V.dat` and uses its CRC to choose the charset;
-- it probes `DataM/Demo.dat` to distinguish demo from full data;
-- it performs legacy file-size checks, including `BUTTON01.DAT` for demo.
+Legacy mode retains App:checkInstallFolder() and its Theme Hospital validation unchanged.
 
-Standalone mode must not call this validation as its source of truth. It should:
-1. locate and parse the standalone manifest;
-2. validate the package schema and required files declared by the selected profile;
-3. obtain charset/language behavior from manifest metadata or a defined package default;
-4. select a standalone graphics profile rather than inferring `base`, `demo`, or `full` from the presence of original files;
-5. report missing package resources by virtual path.
+Standalone mode is selected through the config setting standalone_resources. App:checkStandaloneResourceFolder() then:
+1. roots FileSystem at the configured directory;
+2. reads corsixth-standalone.txt;
+3. validates format_version, charset, legacy_animation_count, and default_campaign;
+4. checks the boot-critical Data/QData resources and the CTHG index/mapping files;
+5. sets standalone campaign, level, and Graphics directories;
+6. returns success without probing Theme Hospital installation files or reading Font00V for CRC detection.
 
-Legacy mode should retain the existing checks unchanged until standalone mode is stable.
+App:init() then follows the normal gameplay initialization path with the full graphics profile. New Game calls loadCampaign() using the manifest's default_campaign instead of loading numeric original level 1 and assigning TH.campaign. The custom campaign and custom level browsers also include the standalone pack's directories.
+
+The boot-critical validation list is intentionally an initial gate, not a complete list of all lazy dialog/screen resources. The full runtime inventory remains authoritative for the rest of the replacement set.
+
+
 
 ## 6. Graphics profile requirements
 
-The standalone graphics profile must define the full relationship between:
-- replacement sprite sheet(s);
-- sprite table/index data;
-- animation tables and frame records;
-- animation IDs referenced by Lua gameplay definitions;
-- map block sheet and floor/wall/decorator tile IDs;
-- palettes and transparency conventions;
-- cursors and UI screen assets;
-- font assets and charset mappings.
+The standalone animation profile is CTHG-only. It uses the 5192-entry placeholder index to preserve the legacy animation ID space, then appends named replacement groups. The build script resources/build-legacy-animation-index.py creates the transparent index file. The Handyman builder also emits its CTHG into the standalone pack.
 
-CTHG can remain a supported extension format, but the standalone path must not depend on loading original animation tables first. One possible staged route is to define a complete replacement base atlas/table set and use CTHG only for additional animations; another is to add a new native-readable package format. The CTHG-only animation route is now supported by the inspected native API and should be prototyped before considering a new animation format. The remaining decision concerns the static sprite/map sheets, not the animation format.
+Static sprite sheets remain in the existing DAT/TAB API. The bundled mksheet.lua encoder supports complex chunks; its simple encoder is still TODO. Standalone Graphics:loadSpriteTable() therefore forces complex=true, while legacy mode preserves the original per-call complex flag. The standalone sheets must all be generated with complex encoding. Raw indexed images use mkraw.lua and their own palettes; bitmap fonts use mkfont.lua.
 
-Numeric IDs embedded in Lua are a migration risk: a file-complete resource package can still render the wrong sprite if the replacement tables do not preserve or deliberately remap those IDs. Build a separate ID cross-reference as graphics replacement proceeds.
+The replacement art pipeline must cover:
+- VBlk-0 map blocks: ground, grass, paths, wall layers, doors, windows, decorations, and UI map tiles;
+- QData and Data static sheets: cursors, panels, pull-downs, watch, money, request/fax UI, portraits, and other listed sheets;
+- palettes and ghost/shadow data;
+- fonts and raw screen images;
+- all CTHG animations: patients, staff, machines, furniture, doors, effects, and build previews.
+
+Map tile cells store four layers (ground, north_wall, west_wall, ui). Each layer stores a sprite index in the low byte and draw flags in the high byte. A replacement VBlk sheet must preserve the indices expected by shipped maps or the map data must be migrated together with it.
+
+
 
 ## 7. Levels, campaigns, sound, and movies
 
@@ -136,17 +131,19 @@ Numeric IDs embedded in Lua are a migration risk: a file-complete resource packa
 - Movies are optional and depend on the build's FFmpeg support and configuration.
 - For the first standalone release, it is reasonable to disable original intro/transition movies and omit them, provided the game flow handles the absence cleanly. New replacement movies can be added later.
 
-## 8. Proposed implementation sequence
+## 8. Implementation sequence
 
-1. **Runtime evidence:** run the instrumentation in `resource-runtime-trace.md` against the exact local engine revision and a full data set. Exercise all screens and gameplay features available.
-2. **Resource classification:** turn the trace into a path manifest separating original game data, CorsixTH-owned assets, user data, and optional external files.
-3. **Provider API:** add the directory-based layered provider and route ordinary FileSystem access through it. Keep legacy behavior as the default until tests pass.
-4. **Bypass migration:** migrate bitmap, map, CTHG, audio, and movie access paths to the provider contract or document why a particular path remains external.
-5. **Standalone startup mode:** add manifest-based validation and a standalone graphics profile without weakening legacy startup validation.
-6. **Graphics replacement:** replace the base world atlas/tables and map sheet, then migrate gameplay animation IDs and all remaining art families.
-7. **Non-visual independence:** add levels/campaigns, sound, music, optional movies, and language resources.
-8. **No-original-data test:** launch and complete representative gameplay with the original Theme Hospital path unavailable. Verify no file reads fall through to it.
-9. **Packaging/licensing:** audit all shipped assets, fonts, soundfonts, and media for redistribution rights before release.
+1. Build the 5192-entry CTHG legacy animation index and verify that the final reserved ID is 5191.
+2. Build the standalone Handyman CTHG copy and verify that named groups append after the reserved range.
+3. Build replacement VBlk and static sheets using complex DAT/TAB encoding, with palettes generated and tested alongside them.
+4. Replace QData/Data UI sheets, fonts, raw images, cursors, money/watch graphics, and ghost data.
+5. Author a complete standalone campaign and map set; ensure New Game and campaign progression never enter the original TH campaign path.
+6. Replace language string data and decide which audio/movie features ship or are deliberately disabled.
+7. Complete the lazy-resource inventory and add clean errors for missing pack resources.
+8. Launch with standalone_resources configured and the original Theme Hospital directory unavailable. Exercise menu, new game, representative gameplay, save/load, campaign progression, audio, and optional movies.
+9. Re-run resource tracing and verify that no original Theme Hospital path is read.
+10. Confirm the legacy Theme Hospital profile still works unchanged.
+
 
 ## 9. Acceptance criteria
 
@@ -162,12 +159,13 @@ A build is not considered standalone merely because it launches with a mod or cu
 
 ## 10. Open technical questions
 
-These require source-level or runtime verification before implementation decisions are finalized:
-- exact native animation API support for constructing a complete animation set without legacy `.ANI` tables;
-- exact map sheet/table ID expectations and the minimal set of native tile layers;
-- whether any local engine changes add resource readers absent from upstream;
-- runtime use, if any, of `P_COMP.LEX`, `S_COMP.LEX`, and `GHOST66.DAT`;
-- movie decoder behavior when files come from a package provider rather than a physical file.
+- Confirm the 5192 legacy animation count against the exact engine build used for the final pack; the current value is grounded in the existing runtime assignment of the first appended Handyman animation.
+- Complete the static map block/tile index inventory and decide which IDs can be retained versus migrated.
+- Finish auditing the lazy QData sheets, fonts, raw screens, and ghost data not observed in the demo trace.
+- Resolve whether P_COMP.LEX, S_COMP.LEX, and GHOST66.DAT have any runtime role outside the inspected callsites.
+- Decide whether speech/SFX archives and MIDI music are replaced, made optional, or disabled for the first standalone release.
+- Verify movie-player behavior when Anims/Intro are absent and intro playback is disabled.
+
 
 
 ### Native animation API follow-up
