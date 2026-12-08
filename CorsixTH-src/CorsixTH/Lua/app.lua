@@ -1442,6 +1442,13 @@ function App:checkStandaloneResourceFolder(path)
   if manifest.charset ~= "cp437" and manifest.charset ~= "mik" then
     return false, { "Standalone resource manifest must define charset=cp437 or charset=mik." }
   end
+  local font_mode = manifest.font_mode or "builtin"
+  if font_mode ~= "builtin" and font_mode ~= "bitmap" then
+    return false, { "Standalone resource manifest font_mode must be builtin or bitmap." }
+  end
+  if font_mode == "builtin" and manifest.charset ~= "cp437" then
+    return false, { "The built-in CorsixTH font requires charset=cp437." }
+  end
   if not manifest.default_campaign or manifest.default_campaign == "" then
     return false, { "Standalone resource manifest must define default_campaign." }
   end
@@ -1508,9 +1515,11 @@ function App:checkStandaloneResourceFolder(path)
     "Font121V", "Font122V", "Font124V", "Font250V", "Font500V",
     "Font501V", "Font502V",
   }
-  for _, name in ipairs(qdata_fonts) do
-    required_files[#required_files + 1] = "QData/" .. name .. ".dat"
-    required_files[#required_files + 1] = "QData/" .. name .. ".tab"
+  if font_mode == "bitmap" then
+    for _, name in ipairs(qdata_fonts) do
+      required_files[#required_files + 1] = "QData/" .. name .. ".dat"
+      required_files[#required_files + 1] = "QData/" .. name .. ".tab"
+    end
   end
 
   local qdata_raw = {
@@ -1546,6 +1555,7 @@ function App:checkStandaloneResourceFolder(path)
   self.standalone_level_dir = root .. pathsep .. "Levels" .. pathsep
   self.standalone_graphics_folder = root .. pathsep .. "Graphics" .. pathsep
   self.standalone_legacy_animation_count = legacy_animation_count
+  self.standalone_font_mode = font_mode
 
   print("Notice: Using standalone CorsixTH resource pack at " .. root)
   return true, nil, manifest.charset
@@ -1561,6 +1571,7 @@ function App:checkInstallFolder()
   self.standalone_level_dir = nil
   self.standalone_graphics_folder = nil
   self.standalone_legacy_animation_count = nil
+  self.standalone_font_mode = nil
 
   if self.config.standalone_resources and self.config.standalone_resources ~= "" then
     return self:checkStandaloneResourceFolder(self.config.standalone_resources)
