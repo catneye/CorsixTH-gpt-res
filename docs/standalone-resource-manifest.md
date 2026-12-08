@@ -131,3 +131,28 @@ The engine-side standalone profile plumbing is now committed in the resource rep
 - custom_campaign.lua and custom_game.lua: standalone pack campaign/level discovery.
 
 This is startup and content-root plumbing only. It does not create replacement assets. The pack still needs the required files in the manifest's expected legacy-compatible formats, a complete custom campaign/map, and replacements for all remaining original graphics/string/audio resources. No local game launch has been requested or performed yet; the first launch test is a deliberate critical checkpoint after a minimally complete pack is assembled.
+
+
+The boot-critical validation list currently includes:
+- Data: MPalette; VBlk-0; VSpr-0; VStart-1, VFra-1, VList-1, VEle-1; MPointer; Panel02V; PullDV; Watch01V; Money01V; Lang-0.
+- QData: SPointer; Font00V, Font01V, Font39V, Font40V; Load01V raw bitmap; all eagerly loaded demo/full palettes (Area, Award01/02, Bid, Brief, Cred, Fame, Fax, Load, Main, Pref, Score, Bank, DrugN, Graph, Pol, Rep, Res, Staff, Stat, Title, Town).
+
+This is a startup/core-playability gate, not the complete lazy-resource list. Additional QData sheets, fonts, and raw images remain required for the corresponding dialogs/screens and are catalogued in resource-inventory.md.
+
+Recommended pack layout:
+
+    <resource-root>/
+      corsixth-standalone.txt
+      Data/
+      QData/
+      Levels/
+      Campaigns/
+      Sound/
+      Anims/       (optional)
+      Intro/       (optional)
+      Graphics/
+        file_mapping.txt
+        build/
+          *.cthg
+
+The Graphics mapping is loaded from this pack-owned directory in standalone mode. CTHG files listed there are still appended after the pack's VSPR/ANI animation set; they do not replace it.
