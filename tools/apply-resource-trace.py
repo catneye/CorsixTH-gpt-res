@@ -17,7 +17,7 @@ END = "  -- END TEMPORARY RESOURCE TRACE"
 
 BLOCK = r'''  -- BEGIN TEMPORARY RESOURCE TRACE
   do
-    local trace_path = "resource-trace.log"
+    local trace_path = "/tmp/corsixth-resource-trace.log"
     local trace_file, trace_error = io.open(trace_path, "w")
     assert(trace_file, "Cannot create " .. trace_path .. ": " .. tostring(trace_error))
     local real_io_open = io.open
@@ -115,7 +115,7 @@ def main():
     path.write_text(source, encoding="utf-8")
     print(f"Instrumented: {path}")
     print(f"Backup:       {backup}")
-    print("Trace output: resource-trace.log in the game's current working directory")
+    print("Trace output: /tmp/corsixth-resource-trace.log")
     print("After the run, remove the block with this script's --remove option.")
 
 if __name__ == "__main__":
