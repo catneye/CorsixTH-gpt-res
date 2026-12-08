@@ -1,0 +1,299 @@
+# CorsixTH resource inventory
+
+Status: source audit of the current CorsixTH engine tree (Lua runtime and relevant C++ bindings), cross-checked against the HOSP directory list. This is an inventory of resources the current engine can load or directly depends on, not a byte-for-byte catalogue of every file on a Theme Hospital disc.
+
+Target project: make CorsixTH run without an original Theme Hospital resource directory. Original game assets must be replaced with independently created assets or with data authored for CorsixTH. Do not copy original game assets into this repository.
+
+## 1. Loading architecture and replacement implications
+
+### 1.1 Main file access
+
+- `App:readDataFile(dir, filename)` in `CorsixTH/Lua/app.lua` reads from the configured Theme Hospital filesystem for ordinary directories, decompresses RNC files, and dispatches special cases:
+  - `Bitmap` -> `App:readBitmapDataFile`, resolved from CorsixTH's bitmap directory.
+  - `Levels` -> `App:readMapDataFile`, which accepts either an external path or a filename under the configured `Levels` directory.
+- `FileSystem:readContents` in `CorsixTH/Lua/filesystem.lua` reads from a physical directory or an ISO provider. It is not currently a general override/overlay system.
+- Graphics loaders in `CorsixTH/Lua/graphics.lua` call `readDataFile` for palettes, sprite tables, raw indexed bitmaps and ghost data.
+- `Graphics:loadAnimations("Data", "V")` loads `VSPR-0.DAT/.TAB` and four animation tables, then appends any CTHG resources listed in `file_mapping.txt`. The current custom graphics mapping is append-only; it does not replace the original sprite sheet or animation tables.
+- Audio reads sound archives and MIDI directly through `app.fs`, bypassing `Graphics` and `App:readDataFile`.
+- Movies are discovered by listing `Anims` and `Intro` directories, then passed to the native movie player by file URI.
+- Original campaign maps and difficulty configuration are loaded through the level loader.
+
+**Architecture conclusion:** a central resource overlay can simplify replacement of ordinary data files, but it must also cover the direct filesystem users (audio, movie discovery, level discovery/checks). A format adapter or new loader is still needed for new image, animation, sound and video formats. Replacing only `file_mapping.txt` is insufficient.
+
+## 2. Original graphics: runtime dependencies
+
+### 2.1 Data directory
+
+| Resource | Files | Consumer / purpose | Loading condition |
+|---|---|---|---|
+| Main palette | `Data/MPalette.dat` | Main sprite palette, cursor palette and generated greyscale ghost palette | Loaded eagerly for demo/full graphics |
+| Map block sheet | `Data/VBLK-0.DAT`, `.TAB` | Ground tiles, walls and map blocks | Loaded when a map is installed |
+| Main entity sheet | `Data/VSPR-0.DAT`, `.TAB` | Humanoids, objects and machine animation frames | Loaded when original animation set is initialised |
+| Animation tables | `Data/VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, `VELE-1.ANI` | Animation starts, frames, lists and elements for prefix `V` | Loaded with the main animation set |
+| Bottom panel | `Data/PANEL02V.DAT`, `.TAB` | In-game bottom panel, adviser/message UI | Lazy |
+| Menu pull-down | `Data/PULLDV.DAT`, `.TAB` | Main menu/drop-down UI | Lazy |
+| Information pull-down | `Data/PULLDV.DAT`, `.TAB` | Information dialog panel (case variation in code is normalised by FileSystem) | Lazy |
+| Watch | `Data/WATCH01V.DAT`, `.TAB` | In-game timer/watch | Lazy |
+| Money | `Data/MONEY01V.DAT`, `.TAB` | Banknote/money display; alternate palette for insurance | Lazy |
+| Mouse pointer | `Data/MPOINTER.DAT`, `.TAB` | Main cursor set | Loaded when cursor IDs use the Data cursor sheet |
+
+Note: the HOSP catalogue lists `PULLDV` and the engine requests both `PullDV` and `PulldV` in different dialogs. The filesystem normalises case, so these refer to the same case-insensitive file.
+
+### 2.2 QData sprite sheets
+
+These are sprite tables loaded by current Lua runtime call sites. Each table normally consists of a `.DAT` image-data file and a `.TAB` sprite index.
+
+| Resource family | Files | Consumer / purpose |
+|---|---|---|
+| Cursor sheet | `QData/SPOINTER.DAT/.TAB` | Additional cursor set; explicitly checked by install validation |
+| Staff portraits | `QData/FACE01V.DAT` | Raw indexed image, 65 px wide x 1350 px high; used in hire/staff dialogs |
+| Awards | `QData/AWARD03V.DAT/.TAB` | Award/trophy screen widgets |
+| Bank | `QData/BANK02V.DAT/.TAB` | Bank screen widgets |
+| Drug casebook | `QData/DRUGN02V.DAT/.TAB` | Drug casebook widgets |
+| Fax | `QData/FAX02V.DAT/.TAB` | Fax/letter widgets |
+| Graphs | `QData/GRAPH02V.DAT/.TAB` | Graph screen widgets |
+| Letter | `QData/LETTR02V.DAT/.TAB` | Win-level letter buttons |
+| Policy | `QData/POL02V.DAT/.TAB` | Hospital policy widgets |
+| Progress report | `QData/REP02V.DAT/.TAB` | Progress report goal icons/widgets |
+| Research | `QData/RES02V.DAT/.TAB` | Research policy widgets |
+| Staff management | `QData/STAFF02V.DAT/.TAB` | Staff management widgets |
+| Town map | `QData/TOWN02V.DAT/.TAB` | Town map widgets |
+| Dialog panels | `QData/REQ01V`, `REQ02V`, `REQ03V`, `REQ04V`, `REQ05V`, `REQ06V`, `REQ09V`, `REQ10V`, `REQ11V`, `REQ12V`, `REQ13V` (`.DAT/.TAB` pairs) | Staff, patient, machine, confirmation, placement, queue, build-room, corridor, hire, staff-rise and jukebox windows |
+| Fonts | `QData/FONT00V`, `FONT01V`, `FONT02V`, `FONT04V`, `FONT05V`, `FONT16V`, `FONT25V`, `FONT26V`, `FONT31V`, `FONT34V`, `FONT35V`, `FONT36V`, `FONT39V`, `FONT40V`, `FONT43V`, `FONT46V`, `FONT50V`, `FONT51V`, `FONT74V`, `FONT100V`, `FONT101V`, `FONT105V`, `FONT106V` (`.DAT/.TAB` pairs) | Menu, dialogs, fullscreen screens, staff portraits and movie text |
+
+The list above is derived from current `loadSpriteTable` / `loadFontAndSpriteTable` call sites. Font files are lazy-loaded, but `Font00V.DAT` is also read during install validation to determine the original character set.
+
+### 2.3 QData raw backgrounds
+
+These are loaded by `Graphics:loadRaw` as 640x480 indexed bitmaps, except where noted.
+
+| Files | Screen / use |
+|---|---|
+| `QData/LOAD01V.DAT` | Loading screen |
+| `QData/AWARD01V.DAT`, `AWARD02V.DAT` | Awards/statistics backgrounds |
+| `QData/BANK01V.DAT` | Bank screen |
+| `QData/DRUGN01V.DAT` | Drug casebook |
+| `QData/FAX01V.DAT` | Fax machine |
+| `QData/GRAPH01V.DAT` | Graphs |
+| `QData/POL01V.DAT` | Hospital policy |
+| `QData/REP01V.DAT` | Progress report |
+| `QData/RES01V.DAT` | Research policy |
+| `QData/STAFF01V.DAT` | Staff management |
+| `QData/STAT01V.DAT` | Bank statistics |
+| `QData/TOWN01V.DAT` | Town map |
+| `QData/FACE01V.DAT` | Staff portrait parts; 65 x 1350, not a 640x480 screen |
+
+### 2.4 Palettes loaded by Graphics
+
+Palettes are loaded eagerly in `Graphics:_loadPalettes`, according to the selected graphics set. A full-game run therefore needs all full-set palette files even if some screens are opened rarely.
+
+**Always loaded from CorsixTH Bitmap:**
+- `Bitmap/bootstrap_font.pal`
+- `Bitmap/lose.pl8`
+- `Bitmap/winlevel.pl8`
+- `Bitmap/tree_ctrl.pal`
+
+**Demo and full graphics sets:**
+- `Data/MPalette.dat`
+- `QData/AREA01V.PAL`
+- `QData/AWARD01V.PAL`
+- `QData/AWARD02V.PAL`
+- `QData/BID01V.PAL`
+- `QData/BRIEF01V.PAL`
+- `QData/CRED01V.PAL`
+- `QData/FAME01V.PAL`
+- `QData/FAX01V.PAL`
+- `QData/LOAD01V.PAL`
+- `QData/MAIN01M.PAL`
+- `QData/PREF01V.PAL`
+- `QData/SCORE01V.PAL`
+
+**Additional full-game palettes:**
+- `QData/BANK01V.PAL`
+- `QData/DRUGN01V.PAL`
+- `QData/GRAPH01V.PAL`
+- `QData/POL01V.PAL`
+- `QData/REP01V.PAL`
+- `QData/RES01V.PAL`
+- `QData/STAFF01V.PAL`
+- `QData/STAT01V.PAL`
+- `QData/TITLE01V.PAL`
+- `QData/TOWN01V.PAL`
+
+Some of these palette/background families appear in the HOSP catalogue as unused or possibly unused. They are nevertheless read during full-set Graphics initialisation, so the current implementation still requires them unless that eager-loading code is changed.
+
+### 2.5 Ghost / placement palettes
+
+- `QData/GHOST1.DAT`: loaded by `Graphics:loadGhost` and used to set a red ghost palette on wall, door and window blueprints (animation IDs 124, 126 and 130).
+- `Data/MPalette.dat`: also used to derive greyscale ghost palettes for placement previews.
+- `QData/GHOST2.DAT` and `GHOST66.DAT`: listed in HOSP and loaded by the separate AnimView utility, but no current game-runtime call site was found. Treat as tooling-only / not currently required by the game engine pending any additional native-code audit.
+
+## 3. CorsixTH-owned Bitmap resources
+
+These are not Theme Hospital assets. They are already authored/maintained in the CorsixTH source tree and must be retained or replaced by equivalent new CorsixTH resources.
+
+### 3.1 Generated sheets and palettes
+
+- `Bitmap/aux_ui.DAT`, `aux_ui.TAB`: custom sprite sheet containing:
+  - build-room dialog close button;
+  - map cell outline;
+  - debug overlays for passable/buildable/hospital/travel directions;
+  - fullscreen border pieces.
+- `Bitmap/tree_ctrl.DAT`, `tree_ctrl.TAB`, `tree_ctrl.PAL`: tree-control UI sprites.
+- `Bitmap/bootstrap_font.PAL`: palette loaded by Graphics.
+- `Bitmap/lose.PL8`, `winlevel.PL8`: palettes used by game-over and win-level text.
+
+The source BMPs used to generate `aux_ui` include `build_room_dialog_close.bmp`, `map_cell_outline.bmp`, `flag_*.bmp` and `fullscreen_border_*.bmp`. They are build inputs, not separate runtime resources.
+
+### 3.2 Built-in font
+
+- `TH.GetBuiltinFont()` returns embedded `bootstrap_font.dat`, `bootstrap_font.tab` and palette byte arrays compiled into `CorsixTH/Src/bootstrap.cpp` by `Bitmap/mkbootstrap.lua`.
+- This font is available before original game graphics are loaded. The embedded font should remain independent of Theme Hospital.
+
+### 3.3 Main menu backgrounds
+
+- PNGs are discovered dynamically in `Bitmap` using `mainmenu_<option>_<width>_<height>.png`.
+- Current source tree contains `mainmenu_1_640_480.png`, `mainmenu_1_1280_720.png` and `mainmenu_1_1920_1080.png`.
+- These are CorsixTH-owned assets and should be replaced/extended with original artwork if the project wants a fully new visual identity.
+
+## 4. Text and language resources
+
+- `Data/LANG-0.DAT` through `LANG-6.DAT` are loaded by `TH.LoadStrings` through `original_strings.lua`.
+- Language indexes are 0 English, 1 French, 2 German, 3 Italian, 4 Spanish, 5 Swedish, 6 Japanese (the HOSP catalogue itself lists the first six; Japanese support is in the current CorsixTH language script).
+- Current language scripts that explicitly inherit `original_strings`: English (0), French (1), German (2), Italian (3), Spanish (4), Swedish (5), Japanese (6). Russian inherits English, so the English original-string base is in its inheritance chain.
+- Most other translations are based on CorsixTH language files and do not necessarily need an original LANG file.
+- The original language table also provides the selected speech archive name `Sound-<n>.dat`.
+
+Replacement choices: author all required strings in CorsixTH language files and remove the original string-table fallback, or provide a new independent string data format and loader. Do not assume that replacing only Russian strings removes the English inherited base.
+
+## 5. Maps and campaign configuration
+
+### 5.1 Original map files
+
+- `Levels/LEVEL.L1` through `LEVEL.L12`: original campaign map geometry.
+- The runtime uses `Level.L<n>` when loading a numbered original campaign level.
+- `Level.L13` and `Level.L14` are rat levels marked not currently used by CorsixTH; multiplayer maps `L20`–`L44` are also not currently used by the engine's supported single-player campaign.
+
+### 5.2 Difficulty / campaign SAM data
+
+For each of the three difficulties, the original campaign loader reads a base file and the matching level file:
+- `EASY00.SAM` + `EASY01.SAM` ... `EASY12.SAM`
+- `FULL00.SAM` + `FULL01.SAM` ... `FULL12.SAM`
+- `HARD00.SAM` + `HARD01.SAM` ... `HARD12.SAM`
+
+The engine loads the selected difficulty's base `00.SAM`, then the selected level's `.SAM`. CorsixTH additionally overlays its own `Levels/original05.level`, `original07.level`, `original08.level`, `original11.level` and `original12.level` where present.
+
+For a fully independent game, the original `.L*` maps and `.SAM` configuration must be replaced with new maps and CorsixTH-native `.level` configurations/campaign definitions. This can be done without preserving the original binary map formats if the game ships only custom campaigns.
+
+### 5.3 Startup validation dependencies
+
+`App:checkInstallFolder` currently checks:
+- `Data/VBlk-0.tab`
+- `Levels/Level.L1`
+- `QData/SPointer.dat`
+
+It also reads `QData/Font00V.dat` to determine the original character set. It checks for `DataM/Demo.dat` to identify demo data. These checks are implementation dependencies, not fundamental requirements for a new independent resource system; they must be revised when the original data root is removed.
+
+## 6. Sound and music
+
+### 6.1 Speech and sound effects archive
+
+- `Sound/Data/SOUND-0.DAT` through `SOUND-5.DAT` are language-specific sound archives.
+- `Audio:initSpeech` reads the selected archive directly with `app.fs:readContents("Sound", "Data", file)`; if a selected non-English archive is missing, it may fall back to `Sound-0.dat`.
+- The archive contains sound effects and speech entries addressed by names inside the archive.
+- Sound is optional at runtime if audio is disabled or unavailable, but it is required to reproduce the original audio experience. For independence, replace it with a new archive or loose-file audio system and update the direct filesystem path in `audio.lua`.
+
+### 6.2 Original music
+
+Current HOSP music files listed as used:
+- `Sound/Midi/ATLANTIS.XMI`
+- `Sound/Midi/CANDY.XMI`
+- `Sound/Midi/DOCTOR.XMI`
+- `Sound/Midi/FORTUNE.XMI`
+- `Sound/Midi/MEND.XMI`
+- `Sound/Midi/NIGHTSH.XMI`
+- `Sound/Midi/SIXSEVEN.XMI`
+- `Sound/Midi/STEADY.XMI`
+- `Sound/Midi/MIDI.TXT` (track titles/order)
+
+The engine scans `Sound/Midi` for supported MIDI/XMI and waveform formats. A user-configured own-music directory overrides/adds waveform files. MIDI playback may require an external SoundFont (SF2/SF3); the SoundFont is not a Theme Hospital asset and is searched in configured, application and OS locations.
+
+## 7. Movies and video
+
+The movie player is initialised only when a valid game data folder is configured. It discovers movies by listing `Anims` and `Intro`, rather than calling `readDataFile`.
+
+### 7.1 Anims directory
+
+Current runtime movie name patterns:
+- `Anims/AREA01V.SMK` through `AREA12V.SMK`: level-transition movies.
+- `Anims/LOSE1.SMK` through `LOSE6.SMK`: game-over movies.
+- `Anims/WINGAME.SMK`: game-complete movie.
+- `Anims/WINLEVEL.SMK`: level-complete movie.
+
+The HOSP catalogue marks some of these as optional/not currently used; the movie player recognises the names if present. The application also performs size/corruption checks on selected movie files, but allows missing files in those checks.
+
+### 7.2 Intro directory
+
+- `Intro/INTRO.SM4`: intro movie.
+- `Intro/ATTRACT.SMK`: attract/demo movie.
+
+Movie support is conditional on the build having FFmpeg/movie support. For an independent package, replace these with newly authored videos or remove/replace the corresponding movie flow. The movie directory must be included in any overlay/virtual filesystem design because it is enumerated directly.
+
+## 8. HOSP entries not currently confirmed as runtime requirements
+
+The HOSP directory catalogue is useful but not authoritative for the current engine revision. The following items are not loaded by the current runtime call sites found in this audit, or belong to separate tools/unsupported modes:
+
+- `Data/VSTA-0.ANI`: not passed to the current `Graphics:loadAnimations` loader (which reads the four `VSTART/VFRA/VLIST/VELE` files).
+- `QData/GHOST2.DAT`, `GHOST66.DAT`: found in AnimView's loader, not the current game runtime.
+- `Data/P_COMP.LEX`, `S_COMP.LEX`: listed in the HOSP catalogue as movement-related, but no current engine source reference was found. C++ map pathfinding is calculated from map tile/wall state; do not mark these as mandatory without further evidence.
+- `DataM` / `QDataM` low-resolution sprite families: current runtime uses the V (higher-resolution) set; `DataM/Demo.dat` is only checked as a demo marker. The sprite viewer enumerates these folders for inspection, which is not evidence that the game runtime needs them.
+- Unused or unsupported QData families listed by the catalogue include `AREA01V`, `BID01V`, `BRIEF01V`, `CRED01V`, `FAME01V`, `PREF01V`, `SCORE01V`, `STAT02V`, `VER00V`, `MAIN01M/MAIN02M`, and various legacy screen/widget families. Some corresponding palettes are nevertheless loaded eagerly by current Graphics initialisation, as listed above.
+- `LEVEL.L13`, `LEVEL.L14`, multiplayer map files and their NET configuration files are not part of the currently supported single-player campaign path.
+- Legacy DOS executables, sound drivers, DLLs and installer files in HOSP are not CorsixTH runtime assets.
+
+This section is deliberately conservative: absence of a direct textual reference does not prove that a file is never consumed indirectly by a native library or by a future code path.
+
+## 9. Replacement work packages
+
+| ID | Package | Must replace / provide | Likely implementation |
+|---|---|---|---|
+| R01 | Map world visuals | VBLK tiles, walls, external windows, ground/grass, map overlays | New tile/sprite format and map block definitions; audit hard-coded tile IDs and wall definitions |
+| R02 | Entities and animation | VSPR sheet and V animation tables; humanoids, objects, machines, effects | Expand CTHG or introduce a replacement animation/sprite format; change main animation loader |
+| R03 | Core UI | Panel, pull-down, watch, money, cursor sheets | New UI sprite resources or native/vector UI assets |
+| R04 | Dialogs and fullscreen screens | REQ sheets, QData widget sheets, backgrounds | Replace with new image/UI assets; preferably decouple screen layout from fixed sprite IDs |
+| R05 | Typography and language | Font sheets, original LANG tables, palettes used by fonts | Use bundled/licensed TTF/OTF plus CorsixTH language files; remove original LANG fallback |
+| R06 | Staff portraits | FACE01V and palette dependency | New portraits/portrait rendering pipeline |
+| R07 | Placement previews | GHOST1 and palette-derived ghost variants | Generate preview tint/shader from new sprites; remove binary ghost tables |
+| R08 | Sound effects and speech | SOUND-0..5 archives | New loose audio or independent archive + updated Audio loader |
+| R09 | Music | XMI playlist and MIDI.TXT | Original-independent music assets or user music only; decide SoundFont strategy |
+| R10 | Campaign/maps | L1-L12 and EASY/FULL/HARD SAM files | New maps and native .level campaign definitions |
+| R11 | Movies | Intro, transition, win and lose videos | New videos or remove optional movie sequences |
+| R12 | Built-in engine graphics | Bitmap aux_ui, tree_ctrl, palettes, menu PNGs, bootstrap font | Retain and restyle existing CorsixTH-owned assets |
+
+## 10. Source evidence used
+
+Primary code paths:
+- `CorsixTH/Lua/app.lua`: `Graphics`/animation initialisation, map sprite setup, startup validation, `readDataFile`, `readMapDataFile`, SoundFont discovery.
+- `CorsixTH/Lua/graphics.lua`: palette loading, cursor loading, raw bitmap and sprite-table loading, ghost loading, font loading, animation loading.
+- `CorsixTH/Lua/filesystem.lua`: physical/ISO filesystem abstraction.
+- `CorsixTH/Lua/audio.lua`: MIDI directory scan and direct sound archive loading.
+- `CorsixTH/Lua/strings.lua`, `CorsixTH/Lua/languages/original_strings.lua`: original string table loading.
+- `CorsixTH/Lua/map.lua`: original map and SAM configuration loading.
+- `CorsixTH/Lua/movie_player.lua`: movie discovery.
+- `CorsixTH/Src/bootstrap.cpp`: compiled-in bootstrap font.
+- `CorsixTH/Bitmap/readme.md`: CorsixTH-owned bitmap resources.
+- `CorsixTH/Lua/dialogs/*.lua` and `dialogs/fullscreen/*.lua`: lazy UI sprite/background/font consumers.
+
+Reference catalogue:
+- CorsixTH Wiki, HOSP directory list (last modified 2025-09-30): https://github.com/CorsixTH/CorsixTH/wiki/HOSP-directory-list
+- CorsixTH Wiki, Getting Started: https://github.com/CorsixTH/CorsixTH/wiki/Getting-Started
+
+## 11. Remaining verification before implementation
+
+This inventory covers the principal Lua runtime loading paths and the C++ bootstrap font. Before implementing the overlay, do one final pass over:
+1. all direct `io.open` / `lfs.dir` / `fileUri` consumers outside the files above;
+2. native C++ code for any hard-coded external filenames not exposed through Lua;
+3. the exact source revision used by the local build (this audit was checked against the upstream source tree; local unpushed engine changes may differ);
+4. a runtime trace of a complete campaign session with all optional dialogs/screens opened.
+
+Do not treat this remaining verification list as a blocker for planning; it is the checklist for closing the last gaps before declaring the inventory byte-complete.
