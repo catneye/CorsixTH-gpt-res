@@ -61,6 +61,9 @@ function UICustomGame:UICustomGame(ui)
   -- Create the actual list
   local items = {}
   findLevelsInDir(TheApp.level_dir, items)
+  if TheApp.standalone_level_dir then
+    findLevelsInDir(TheApp.standalone_level_dir, items)
+  end
   findLevelsInDir(TheApp.user_level_dir, items)
   self:UIMenuList(ui, "menu", _S.custom_game_window.caption, items, 10, details_width + 40)
 
