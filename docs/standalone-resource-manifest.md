@@ -141,7 +141,7 @@ This is startup and content-root plumbing only. It does not create replacement a
 
 The standalone validator currently requires:
 - Data: MPalette; VBlk-0; MPointer; Panel02V; PullDV; Watch01V; Money01V; Lang-0.
-- QData: SPointer; every runtime non-font sheet and raw screen image listed in sections 2.2 and 2.3 of resource-inventory.md; GHOST1 and GHOST66; all eagerly loaded demo/full palettes listed in section 2.4. If font_mode=bitmap, all runtime QData font pairs are required too. With font_mode=builtin, no QData font sheets are loaded.
+- QData: SPointer; every runtime non-font QData sheet and raw screen image listed in resource-inventory.md; GHOST1 and GHOST66; all eagerly loaded demo/full palettes listed in section 2.4. If font_mode=bitmap, all runtime QData font pairs are required too. With font_mode=builtin, no QData font sheets are loaded.
 - Graphics: file_mapping.txt, build/legacy-animation-index.cthg, build/handyman.cthg.
 
 This is the known runtime QData inventory, not a claim that every possible legacy resource has been proven necessary. P_COMP.LEX and S_COMP.LEX remain unresolved catalogue claims; GHOST2 is AnimView-only in the current source audit. Keep the validator synchronized with any newly discovered runtime consumers.
