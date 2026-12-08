@@ -73,7 +73,7 @@ The current FileSystem methods continue to serve ordinary Data, QData, Levels, S
 - CTHG files are opened from the pack-owned Graphics directory named by the standalone root.
 - Campaign and level descriptors use full paths inside the pack; map files are resolved relative to their campaign folder.
 - Savegames, screenshots, logs, user campaigns, and user levels remain in user-configured directories, outside the shipped pack.
-- Optional TTF fonts and SoundFonts remain external dependencies unless a redistributable font/SoundFont is bundled deliberately.
+- font_mode=builtin uses the CorsixTH-embedded CP437 font and needs no external TTF. font_mode=bitmap uses replacement QData font sheets. SoundFonts remain external dependencies unless a redistributable SoundFont is bundled deliberately.
 
 Audio archives and movie discovery already use the rooted FileSystem. Movies still require physical file URIs for the native decoder; the directory package satisfies that requirement without archive extraction.
 
