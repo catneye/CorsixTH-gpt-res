@@ -199,23 +199,19 @@ acceptance test remains pending.
 
 ## 14. Current pack readiness gate (2026-12-08)
 
-The current repository tree contains only four files under
-`resources/standalone-pack/`:
+The repository tree has since advanced beyond the initial four-file workspace.
+It now contains the standalone manifest, a default campaign descriptor, a custom level
+descriptor, and a binary map copied from CorsixTH's own `Levels/Example.map` (the two
+map blobs have the same Git blob SHA). The pack also contains its campaign README,
+standalone string-table scaffold, CTHG mapping, and generated legacy animation index.
 
-- `README.md`;
-- `Graphics/file_mapping.txt`;
-- `Graphics/build/legacy-animation-index.cthg`;
-- `Lua/standalone_strings.lua`.
+The validator still cannot pass: the standalone Handyman CTHG binary and the required
+Data/QData static sheets and palettes are not yet present. The default campaign/map
+path is now represented, but it does not yet make the pack bootable. Do not spend a
+runtime launch until the static resource set and both mapped CTHG binaries exist.
 
-The manifest itself, the standalone Handyman CTHG binary, Data/QData static sheets and
-palettes, and the default campaign/map are not yet present in the pack tree. The
-validator therefore cannot pass, and launching the game in standalone mode now would
-only produce an expected incomplete-pack error. Do not spend a runtime launch on this
-state.
-
-The next launch checkpoint is after the first complete bootable slice exists: manifest,
-required static resources/palettes, both mapped CTHG binaries, standalone strings, and
-a minimal custom campaign with a valid map. That launch should be done with the original
-Theme Hospital directory unavailable, so it proves the standalone path rather than
-accidentally falling back to legacy data.
+The next launch checkpoint remains a complete bootable slice: manifest, required
+static resources/palettes, both mapped CTHG binaries, standalone strings, and the
+custom campaign/map. Launch with the original Theme Hospital directory unavailable,
+so the test proves the standalone path rather than accidentally using legacy data.
 
