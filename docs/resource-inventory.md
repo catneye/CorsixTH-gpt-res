@@ -58,8 +58,8 @@ These are sprite tables loaded by current Lua runtime call sites. Each table nor
 | Research | `QData/RES02V.DAT/.TAB` | Research policy widgets |
 | Staff management | `QData/STAFF02V.DAT/.TAB` | Staff management widgets |
 | Town map | `QData/TOWN02V.DAT/.TAB` | Town map widgets |
-| Dialog panels | `QData/REQ01V`, `REQ02V`, `REQ03V`, `REQ04V`, `REQ05V`, `REQ06V`, `REQ09V`, `REQ10V`, `REQ11V`, `REQ12V`, `REQ13V` (`.DAT/.TAB` pairs) | Staff, patient, machine, confirmation, placement, queue, build-room, corridor, hire, staff-rise and jukebox windows |
-| Fonts | `QData/FONT00V`, `FONT01V`, `FONT02V`, `FONT04V`, `FONT05V`, `FONT16V`, `FONT25V`, `FONT26V`, `FONT31V`, `FONT34V`, `FONT35V`, `FONT36V`, `FONT39V`, `FONT40V`, `FONT43V`, `FONT46V`, `FONT50V`, `FONT51V`, `FONT74V`, `FONT100V`, `FONT101V`, `FONT105V`, `FONT106V` (`.DAT/.TAB` pairs) | Menu, dialogs, fullscreen screens, staff portraits and movie text |
+| Dialog panels | `QData/REQ00V`, `REQ01V`, `REQ02V`, `REQ03V`, `REQ04V`, `REQ05V`, `REQ06V`, `REQ09V`, `REQ10V`, `REQ11V`, `REQ12V`, `REQ13V` (`.DAT/.TAB` pairs) | Staff, patient, machine, confirmation, placement, queue, build-room, corridor, hire, staff-rise and jukebox windows |
+| Fonts | `QData/FONT00V`, `FONT01V`, `FONT02V`, `FONT04V`, `FONT05V`, `FONT09V`, `FONT16V`, `FONT18V`, `FONT19V`, `FONT24V`, `FONT25V`, `FONT26V`, `FONT31V`, `FONT34V`, `FONT35V`, `FONT36V`, `FONT37V`, `FONT38V`, `FONT39V`, `FONT40V`, `FONT43V`, `FONT44V`, `FONT45V`, `FONT46V`, `FONT47V`, `FONT50V`, `FONT51V`, `FONT60V`, `FONT74V`, `FONT100V`, `FONT101V`, `FONT102V`, `FONT105V`, `FONT106V`, `FONT110V`, `FONT111V`, `FONT112V`, `FONT113V`, `FONT115V`, `FONT120V`, `FONT121V`, `FONT122V`, `FONT124V`, `FONT250V`, `FONT500V`, `FONT501V`, `FONT502V` (`.DAT/.TAB` pairs) | Menu, dialogs, fullscreen screens, staff portraits and movie text |
 
 The list above is derived from current `loadSpriteTable` / `loadFontAndSpriteTable` call sites. Font files are lazy-loaded, but `Font00V.DAT` is also read during install validation to determine the original character set.
 
@@ -120,13 +120,14 @@ Palettes are loaded eagerly in `Graphics:_loadPalettes`, according to the select
 - `QData/TITLE01V.PAL`
 - `QData/TOWN01V.PAL`
 
-Some of these palette/background families appear in the HOSP catalogue as unused or possibly unused. They are nevertheless read during full-set Graphics initialisation, so the current implementation still requires them unless that eager-loading code is changed.
+Some palette/background families appear in the HOSP catalogue as unused or possibly unused. They are nevertheless read during full-set Graphics initialisation, so the current implementation still requires them unless that eager-loading code is changed. The HOSP catalogue also marks a much larger set of bitmap fonts as used than the subset directly visible in simple literal call-site searches; the expanded font list above preserves the full catalogue's used-font families. Exact per-screen lazy usage should be validated by runtime tracing.
 
 ### 2.5 Ghost / placement palettes
 
 - `QData/GHOST1.DAT`: loaded by `Graphics:loadGhost` and used to set a red ghost palette on wall, door and window blueprints (animation IDs 124, 126 and 130).
 - `Data/MPalette.dat`: also used to derive greyscale ghost palettes for placement previews.
-- `QData/GHOST2.DAT` and `GHOST66.DAT`: listed in HOSP and loaded by the separate AnimView utility, but no current game-runtime call site was found. Treat as tooling-only / not currently required by the game engine pending any additional native-code audit.
+- `QData/GHOST66.DAT`: the HOSP directory catalogue marks this as used for in-game shadow casting. The current source search did not reveal a direct Lua call site, so retain it as a probable runtime dependency pending a trace of shadow rendering/native animation code.
+- `QData/GHOST2.DAT`: listed in HOSP and loaded by the separate AnimView utility; no current game-runtime call site found.
 
 ## 3. CorsixTH-owned Bitmap resources
 
@@ -245,7 +246,7 @@ The HOSP directory catalogue is useful but not authoritative for the current eng
 
 - `Data/VSTA-0.ANI`: not passed to the current `Graphics:loadAnimations` loader (which reads the four `VSTART/VFRA/VLIST/VELE` files).
 - `QData/GHOST2.DAT`, `GHOST66.DAT`: found in AnimView's loader, not the current game runtime.
-- `Data/P_COMP.LEX`, `S_COMP.LEX`: listed in the HOSP catalogue as movement-related, but no current engine source reference was found. C++ map pathfinding is calculated from map tile/wall state; do not mark these as mandatory without further evidence.
+- `Data/P_COMP.LEX`, `S_COMP.LEX`: the HOSP directory catalogue marks both as used and describes them as related to patient and staff movement. A direct reference was not found in the current Lua/C++ text search, so they must remain unresolved possible runtime dependencies. Do not omit them from a self-contained replacement plan until the movement/pathfinding implementation or a runtime filesystem trace proves they are unused.
 - `DataM` / `QDataM` low-resolution sprite families: current runtime uses the V (higher-resolution) set; `DataM/Demo.dat` is only checked as a demo marker. The sprite viewer enumerates these folders for inspection, which is not evidence that the game runtime needs them.
 - Unused or unsupported QData families listed by the catalogue include `AREA01V`, `BID01V`, `BRIEF01V`, `CRED01V`, `FAME01V`, `PREF01V`, `SCORE01V`, `STAT02V`, `VER00V`, `MAIN01M/MAIN02M`, and various legacy screen/widget families. Some corresponding palettes are nevertheless loaded eagerly by current Graphics initialisation, as listed above.
 - `LEVEL.L13`, `LEVEL.L14`, multiplayer map files and their NET configuration files are not part of the currently supported single-player campaign path.
