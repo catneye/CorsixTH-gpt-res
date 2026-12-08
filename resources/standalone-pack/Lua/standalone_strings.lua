@@ -134,6 +134,14 @@ S[39] = {
   ".",
   "Good luck.",
   ".",
+  "Your hospital is progressing well.",
+  ".",
+  "Remember to maintain your machines.",
+  ".",
+  "Keep patients comfortable and staff trained.",
+  ".",
+  "Expand your services carefully.",
+  ".",
   "..",
 }
 
