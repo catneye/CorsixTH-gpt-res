@@ -142,8 +142,14 @@ function UIMainMenu:onMouseMove(x, y, dx, dy)
 end
 
 function UIMainMenu:buttonNewGame()
-  local window = UINewGame(self.ui)
-  self.ui:addWindow(window)
+  if TheApp.using_standalone_resources then
+    -- A standalone pack defines its own first campaign in the manifest.
+    -- Do not enter the original Theme Hospital level-selection flow.
+    TheApp:loadCampaign(TheApp.standalone_default_campaign)
+  else
+    local window = UINewGame(self.ui)
+    self.ui:addWindow(window)
+  end
 end
 
 function UIMainMenu:buttonCustomCampaign()
