@@ -13,6 +13,7 @@ Requirements: Pillow and a Lua interpreter. Set LUA=lua5.1 if needed.
 from __future__ import annotations
 
 import csv
+import json
 import os
 from pathlib import Path
 import shutil
@@ -390,7 +391,13 @@ return SPEC
     if not MKSHEET.is_file():
         raise RuntimeError(f"mksheet.lua not found: {MKSHEET}")
 
-    subprocess.run([lua, str(MKSHEET), str(spec_path)], cwd=SOURCE_DIR, check=True)
+    # mksheet.lua defines makeSheet(file) but does not invoke it when run as a
+    # script. Load it explicitly and call the function with the generated spec.
+    lua_command = (
+        "dofile(" + json.dumps(str(MKSHEET)) + "); "
+        "makeSheet(" + json.dumps(str(spec_path)) + ")"
+    )
+    subprocess.run([lua, "-e", lua_command], cwd=SOURCE_DIR, check=True)
 
     dat = DATA_DIR / "VBlk-0.dat"
     tab = DATA_DIR / "VBlk-0.tab"
