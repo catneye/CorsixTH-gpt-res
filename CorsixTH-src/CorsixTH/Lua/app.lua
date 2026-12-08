@@ -2073,10 +2073,23 @@ function App:_checkOrFind(test_file, campaign_dir)
     self.user_campaign_dir .. folder_name,
     self.user_campaign_dir,
     self.user_level_dir,
-    self.campaign_dir .. folder_name,
-    self.campaign_dir,
-    self.level_dir,
   }
+
+  -- Standalone packs keep their campaign and level definitions outside the
+  -- CorsixTH installation directory. Search those roots before the built-in
+  -- CorsixTH folders so a pack can be moved independently of the engine.
+  if self.standalone_campaign_dir then
+    search_paths[#search_paths + 1] = self.standalone_campaign_dir .. folder_name
+    search_paths[#search_paths + 1] = self.standalone_campaign_dir
+  end
+  if self.standalone_level_dir then
+    search_paths[#search_paths + 1] = self.standalone_level_dir
+  end
+
+  search_paths[#search_paths + 1] = self.campaign_dir .. folder_name
+  search_paths[#search_paths + 1] = self.campaign_dir
+  search_paths[#search_paths + 1] = self.level_dir
+
   return self:findFileInDirs(search_paths, test_file)
 end
 
