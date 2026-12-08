@@ -228,3 +228,19 @@ The checked-in standalone pack is a build workspace, not yet a complete runtime 
 The builder's VBlk path deliberately emits complex sprite-sheet encoding, and the standalone loader forces `complex=true` for standalone sprite tables. This is internally consistent at the current source level. Runtime validation is still required for the native DAT/TAB decoder and for actual map rendering.
 
 The standalone New Game handoff is implemented in `CorsixTH/Lua/dialogs/resizables/new_game.lua`, not in the main-menu handler: `UINewGame:startGame()` dispatches to the manifest campaign before reaching the legacy numeric level 1 path. This preserves the normal New Game dialog and its player-name/tutorial controls.
+
+
+## 10. Campaign launch path and optional movies
+
+The full New Game path is now source-verified:
+
+1. Main menu opens `UINewGame`.
+2. `UINewGame:startGame()` detects `using_standalone_resources` and calls `App:loadCampaign(standalone_default_campaign)` instead of numeric Theme Hospital level 1.
+3. `App:loadCampaign()` reads the manifest-selected campaign, resolves its first `.level` relative to the campaign directory, resolves its `.map` in the same standalone campaign directory, reads that map, and calls the normal custom-level loader.
+4. `App:_checkOrFind()` includes the standalone campaign and level roots in its search paths.
+
+The standalone `default.campaign` -> `example.level` -> `Example.map` chain is therefore structurally consistent with the loader. This is static source inspection only; it does not prove that the binary map is accepted by the native map decoder or that the map's gameplay configuration is valid.
+
+Movie startup does not require Theme Hospital movie files: `MoviePlayer:init()` tolerates missing `Anims/` and `Intro/` directories, and only records discovered movies. The standalone campaign sets `movie = false`, and the custom-campaign New Game path does not need the original level-advance movie. Movie assets can remain absent for the first playable bootstrap.
+
+The New Game dialog itself still probes `Levels/Easy01.SAM` and `Levels/Hard01.SAM` to decide which legacy difficulty options to display. In a standalone pack those probes simply return false; the dialog retains its single default difficulty option, and its standalone start handler ignores that legacy difficulty and loads the manifest campaign.
