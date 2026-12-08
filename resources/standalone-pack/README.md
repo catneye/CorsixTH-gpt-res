@@ -8,8 +8,9 @@ system is CTHG-only.
 
 ## Animation build
 
-1. Run `python3 resources/build-legacy-animation-index.py` to generate
-   Graphics/build/legacy-animation-index.cthg. It reserves IDs 0–5191 using
+1. Graphics/build/legacy-animation-index.cthg is already generated and committed.
+   Run `python3 resources/build-legacy-animation-index.py` only to regenerate it
+   if the declared legacy animation count changes. It reserves IDs 0–5191 using
    transparent placeholders.
 2. Run `python3 resources/build-handyman-animations.py` to generate
    Graphics/build/handyman.cthg in this pack as well as the existing legacy
