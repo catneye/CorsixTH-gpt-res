@@ -76,9 +76,15 @@ def check_vblk_dimensions(path: Path) -> None:
         for row in rows:
             sprite_id = int(row["sprite_id"])
             category = row["category"]
-            expected_height = int(row["height"]) if row["height"] else (
-                3 if category in ("north_wall", "west_wall") else 1
-            )
+            # Pond plants (IDs 72-73) are overlays contained within the
+            # water tile diamond; their CSV height describes the map-editor
+            # object class, not an extra vertical sprite footprint.
+            if category == "pond":
+                expected_height = 1
+            else:
+                expected_height = int(row["height"]) if row["height"] else (
+                    3 if category in ("north_wall", "west_wall") else 1
+                )
             record = tab[sprite_id * 6:(sprite_id + 1) * 6]
             if len(record) != 6:
                 raise RuntimeError(f"VBlk TAB is missing sprite {sprite_id}")
