@@ -156,3 +156,12 @@ Recommended pack layout:
           *.cthg
 
 The Graphics mapping is loaded from this pack-owned directory in standalone mode. CTHG files listed there are still appended after the pack's VSPR/ANI animation set; they do not replace it.
+
+
+## Standalone sprite-sheet encoding
+
+The bundled sheet encoder in CorsixTH/Bitmap/lib_spritesheet.lua implements complex encoding; its simple encoder is still marked TODO. The mksheet.lua specification requires complex=true and rnc=false. The mkfont.lua pipeline also emits complex sheets.
+
+The standalone profile now forces complex=true in Graphics:loadSpriteTable(), including the map block sheet and sheets whose legacy callsites pass false. Legacy Theme Hospital mode retains the original per-call complex argument.
+
+Therefore all standalone DAT/TAB sprite sheets must be generated with complex encoding. This includes VBlk-0, VSpr-0, UI sheets, cursors, money/watch sheets, and bitmap-font sheets. Raw indexed images such as Load01V use the separate mkraw.lua path and their own .pal files.
