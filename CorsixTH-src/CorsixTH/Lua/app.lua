@@ -1484,7 +1484,6 @@ function App:checkStandaloneResourceFolder(path)
     "Data/PullDV.dat", "Data/PullDV.tab",
     "Data/Watch01V.dat", "Data/Watch01V.tab",
     "Data/Money01V.dat", "Data/Money01V.tab",
-    "Data/Lang-0.dat",
     "QData/SPointer.dat", "QData/SPointer.tab",
     "QData/Ghost1.dat",
     "QData/Area01V.pal", "QData/Award01V.pal", "QData/Award02V.pal",
