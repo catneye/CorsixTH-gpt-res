@@ -350,3 +350,15 @@ The runtime audit reinforces that a single wrapper around `App:readDataFile` is 
 - direct custom-font/custom-graphics and user-data paths, which must be distinguished from original game resources.
 
 No engine source files have been modified as part of this inventory update.
+
+
+### Native animation format audit
+
+A focused audit of `Src/th_lua_anims.cpp`, `Src/th_gfx.h`, and `Src/th_gfx.cpp` confirms that the CTHG loader can be used as the basis of a standalone animation set:
+- `TH.anims()` creates an empty animation manager.
+- `load_from_th_file()` is the legacy four-table loader and rejects non-empty animation data structures.
+- `load_custom_animations()` parses CTHG blocks (`CA` named groups, `FR` frames, `SP` sprites), creates its own sprite sheet for the CTHG sprite data, and appends the resulting records.
+- When called on a fresh manager, the append offsets begin at zero. The native CTHG loader itself does not require the original Theme Hospital animation tables.
+- The Lua binding exposes `setCanvas()` and `loadCustom()`; canvas must be set before CTHG data is loaded.
+
+This narrows the replacement problem: a standalone animation profile can likely use CTHG-only loading, provided all original numeric animation references in Lua are remapped or replaced with CTHG named groups. The ordinary static sprite/map sheets remain a separate issue: `TH.sheet():load()` still expects the TAB/DAT sprite table and chunk format, and the map renderer consumes a configured sheet for its tile layers.
