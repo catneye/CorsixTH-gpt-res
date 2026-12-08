@@ -288,12 +288,24 @@ Reference catalogue:
 - CorsixTH Wiki, HOSP directory list (last modified 2025-09-30): https://github.com/CorsixTH/CorsixTH/wiki/HOSP-directory-list
 - CorsixTH Wiki, Getting Started: https://github.com/CorsixTH/CorsixTH/wiki/Getting-Started
 
-## 11. Remaining verification before implementation
+## 11. Final static-I/O audit and remaining scope
 
-This inventory covers the principal Lua runtime loading paths and the C++ bootstrap font. Before implementing the overlay, do one final pass over:
-1. all direct `io.open` / `lfs.dir` / `fileUri` consumers outside the files above;
-2. native C++ code for any hard-coded external filenames not exposed through Lua;
-3. the exact source revision used by the local build (this audit was checked against the upstream source tree; local unpushed engine changes may differ);
-4. a runtime trace of a complete campaign session with all optional dialogs/screens opened.
+A repository-wide search was made for Lua `io.open`, `lfs.dir`, `readContents`, `fileUri`, and C++ `fopen` / image loading entry points.
 
-Do not treat this remaining verification list as a blocker for planning; it is the checklist for closing the last gaps before declaring the inventory byte-complete.
+Direct filesystem operations that are relevant to resource delivery:
+- `audio.lua`: enumerates `Sound/Midi`, reads `MIDI.TXT`, reads `Sound/Data/Sound-<n>.dat`; optional user music is read from the configured external music directory.
+- `movie_player.lua`: enumerates `Anims` and `Intro`, then creates file URIs for movie playback.
+- `graphics.lua`: opens custom TTF font paths and custom CTHG files directly; original palette/sprite/raw/ghost resources go through `App:readDataFile`.
+- `ui.lua`: enumerates CorsixTH's `Bitmap` directory for `mainmenu_<option>_<width>_<height>.png`.
+- `strings.lua`: enumerates CorsixTH's own `Lua/languages` scripts.
+- `map.lua` / app campaign dialogs: read original or custom map/configuration files from `Levels`, and allow user-supplied paths.
+- `persistance.lua`: reads savegames; these are user data, not original game resources.
+- `config_finder.lua`, `utility.lua`, app logging and update dialogs: read settings, Lua configuration, logs or downloaded metadata; not Theme Hospital art/data.
+- C++ `iso_fs.cpp` reads the ISO container; `persist_lua.cpp` handles save/persistence files. C++ bootstrap font data is compiled into `Src/bootstrap.cpp`. No additional hard-coded Theme Hospital graphics/audio filename was found in the searched native loading paths.
+
+This closes the static audit of the main file-loading paths in the inspected upstream source tree. The following are the only outstanding checks before calling the inventory byte-complete for a particular build:
+1. Compare against the exact local engine revision used by the user's build (local unpushed changes cannot be inspected through the public upstream repository).
+2. Run a full game session with a filesystem trace and visit each optional UI screen, because lazy-loaded resources are only requested when their feature is opened.
+3. If the goal includes replacing every visual element, inspect hard-coded numeric animation/sprite IDs and wall/tile IDs as well as file dependencies; those IDs define semantic content but do not introduce additional external files.
+
+The static inventory itself is ready to guide the design of the replacement/overlay loader. Runtime tracing is a validation pass, not a reason to postpone the next architectural step.
