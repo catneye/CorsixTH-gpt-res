@@ -74,6 +74,7 @@ RAW_IMAGES = [
     "Bank01V", "DrugN01V", "Graph01V", "Pol01V", "Rep01V",
     "Res01V", "Staff01V", "Stat01V", "Town01V",
 ]
+SHEET_SPRITE_COUNT = 512
 PALETTE_NAMES = [
     "Area01V", "Award01V", "Award02V", "Bid01V", "Brief01V",
     "Cred01V", "Fame01V", "Fax01V", "Load01V", "Main01M",
@@ -178,7 +179,7 @@ def generate_icons() -> None:
     cursor_dir = SOURCE_DIR / "icons16"
     icon_dir.mkdir(parents=True, exist_ok=True)
     cursor_dir.mkdir(parents=True, exist_ok=True)
-    for number in range(1, 256):
+    for number in range(1, SHEET_SPRITE_COUNT):
         make_icon(number, 32, number // 16).save(
             icon_dir / f"icon_{number:03d}.bmp", format="BMP"
         )
@@ -191,7 +192,7 @@ def write_sheet_spec(name: str, size: int, output_dir: str) -> Path:
     icon_folder = "icons16" if size == 16 else "icons32"
     prefix = "cursor" if size == 16 else "icon"
     entries = ["    [0] = false,"]
-    for number in range(1, 256):
+    for number in range(1, SHEET_SPRITE_COUNT):
         entries.append(
             f'    [{number}] = "{icon_folder}/{prefix}_{number:03d}.bmp",'
         )
@@ -341,7 +342,7 @@ def main() -> None:
     if missing:
         raise RuntimeError("Missing generated resources:\n" + "\n".join(missing))
 
-    print(f"Generated {len(generated)} static sprite sheets with 256 entries each.")
+    print(f"Generated {len(generated)} static sprite sheets with {SHEET_SPRITE_COUNT} entries each.")
     print(f"Generated {len(RAW_IMAGES)} raw QData images and GHOST1.")
     print("All generated DAT/TAB sheets use complex encoding and RNC is disabled.")
 
