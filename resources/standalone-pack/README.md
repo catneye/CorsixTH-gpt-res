@@ -28,3 +28,17 @@ The standalone manifest must declare:
 The pack is intentionally incomplete until the static graphics, palettes,
 language strings, maps, and campaign are authored. Do not configure this
 directory as standalone_resources until the required files are present.
+
+
+## First static graphics placeholder
+
+Run:
+
+    python3 resources/build-standalone-vblk.py
+
+This generates:
+- a 211-entry VBlk-0 DAT/TAB sheet from the source-derived map-editor index;
+- simple placeholder grass, paths, floors, roads, walls, doors, windows, hedges, foliage, ponds, and lamp-post art;
+- the initial 6-bit MPalette.dat and matching QData palette files.
+
+The generated sheet uses complex encoding, matching standalone Graphics:loadSpriteTable(). The BMP source tiles and VBlk-0.spec are written under source/vblk. This is placeholder art for the first playable build, not final visual design.
