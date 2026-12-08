@@ -4,14 +4,14 @@ Repository snapshot: `catneye/CorsixTH-gpt-res`, branch `handyman-full-sprite-se
 
 This audit uses the source files currently committed in that branch. It does not claim that the user's local working tree is clean or byte-identical; local uncommitted changes remain outside the repository snapshot unless separately committed.
 
-## 1. Critical startup gate: original Theme Hospital installation is mandatory
+## 1. Legacy startup gate: original Theme Hospital installation is mandatory outside standalone mode
 
-In `CorsixTH-src/CorsixTH/Lua/app.lua`, `App:init()` calls `checkInstallFolder()` before constructing the graphics system. The return value determines `gfx_set`:
+In `CorsixTH-src/CorsixTH/Lua/app.lua`, `App:init()` calls `checkInstallFolder()` before constructing the graphics system. With `standalone_resources` unset, the legacy return value determines `gfx_set`:
 
 - valid original install: `demo` or `full`
 - no valid original install: `base`
 
-When no valid install exists, startup deliberately loads only the base UI, displays the Theme Hospital directory browser, and returns before loading the game systems. In particular, the following are inside the `if good_install_folder then` branch:
+When neither a valid legacy install nor a valid standalone pack exists, startup deliberately loads only the base UI, displays the Theme Hospital directory browser, and returns before loading the game systems. A configured standalone pack follows the separate manifest validation path and returns success without probing the original install. In particular, the following are inside the `if good_install_folder then` branch:
 
 - `Graphics:loadAnimations("Data", "V")`
 - `AnimationManager`
@@ -79,7 +79,7 @@ The original campaign path uses Theme Hospital binary map files and difficulty d
 
 Custom campaigns use `.campaign`, `.level`, and map files. A complete standalone distribution can use a wholly custom campaign and maps, but must also ensure the initial menu and any default/new-game path do not force the original campaign route.
 
-## 6. Implementation consequence / recommended order
+## 6. Original implementation consequence / recommended order (historical baseline)
 
 The next engine implementation should be an explicit standalone resource profile, not a blanket change to existing legacy behavior:
 
@@ -107,7 +107,7 @@ Do not change the default legacy profile while introducing this mode. Preserve c
 - `World:newFloatingDollarSign()` loads original `Data/Money01V` sprite sheet. This is a gameplay asset dependency, not just a menu dependency.
 - `Strings:init()` enumerates CorsixTH's own `Lua/languages` folder; language Lua files are application resources. `LoadStrings()` then loads original binary language string data through `App:readDataFile(filename)`. Standalone needs replacement string tables or a defined new string format; language Lua files alone are not sufficient.
 - `App:initLanguage()` derives the selected speech archive from the language data and calls `Audio:initSpeech()`. The sound archive dependency is therefore selected by the language configuration, with fallback to `Sound-0.dat` in the legacy profile.
-- `UINewGame` currently checks for `Levels/Easy01.SAM` and `Levels/Hard01.SAM` to decide which difficulty choices to show. Starting a new game calls `loadLevel(1, difficulty, ...)`, which enters the original Theme Hospital campaign path. On success it assigns `TH.campaign` as campaign progression. A standalone profile needs to provide its own default campaign/level entry and avoid these original SAM probes and the numeric original-campaign route.
+- In legacy mode, `UINewGame` checks for `Levels/Easy01.SAM` and `Levels/Hard01.SAM`, then starts numeric original level 1 and assigns `TH.campaign` for progression. In standalone mode, its `startGame()` branch instead calls `loadCampaign()` with the manifest's `default_campaign`, bypassing the original numeric campaign path. The SAM probes may simply yield the medium-difficulty option when those files are absent.
 - The custom-campaign browser is already capable of discovering campaign descriptors from the engine campaign directory and user campaign directory. This is a viable basis for standalone campaign discovery, but the default New Game action is still hard-wired to the original campaign.
 
 These callsites expand the replacement inventory beyond world sprites: UI font/palette, money graphics, binary language strings, speech archive selection, difficulty discovery, and the default campaign launch path must all be addressed.
