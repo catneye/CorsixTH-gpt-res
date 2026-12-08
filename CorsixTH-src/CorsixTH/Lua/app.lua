@@ -1506,6 +1506,7 @@ function App:checkStandaloneResourceFolder(path)
   self.standalone_default_campaign = root .. pathsep .. campaign_path
   self.standalone_campaign_dir = root .. pathsep .. "Campaigns" .. pathsep
   self.standalone_level_dir = root .. pathsep .. "Levels" .. pathsep
+  self.standalone_graphics_folder = root .. pathsep .. "Graphics" .. pathsep
 
   print("Notice: Using standalone CorsixTH resource pack at " .. root)
   return true, nil, manifest.charset
