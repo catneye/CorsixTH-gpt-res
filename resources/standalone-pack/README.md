@@ -32,7 +32,7 @@ directory as standalone_resources until the required files are present.
 
 ## First static graphics placeholder
 
-Run:
+Run (requires Pillow and Lua 5.1; set LUA=lua5.1 if the executable is named differently):
 
     python3 resources/build-standalone-vblk.py
 
