@@ -127,3 +127,20 @@ The standalone asset design must choose one of two explicit strategies:
 The same issue exists for static sprite indices and map tile indices: the current VSPR/VBLK sheets and their numeric indices are a contract with the Lua definitions and map data. Replacing the art while retaining IDs is possible only if the replacement sheet preserves the required index semantics; otherwise all dependent definitions/maps must be migrated together.
 
 This is a blocking design decision for the standalone animation and static-graphics pipeline. It must be resolved before treating any replacement CTHG/static sheet as complete.
+
+
+## 11. Standalone engine implementation update (2026-12-08)
+
+The following engine changes are now committed in this branch:
+
+- Config adds standalone_resources.
+- App:checkStandaloneResourceFolder() roots FileSystem at the selected pack, reads corsixth-standalone.txt, validates format_version, charset, default_campaign, and legacy_animation_count, checks boot-critical Data/QData resources and pack-owned CTHG files, and supplies standalone campaign/level/graphics paths.
+- Graphics:loadAnimations() skips VSPR-0 and the four original ANI files in standalone mode. It loads CTHG files from the pack's own Graphics/file_mapping.txt.
+- CTHG mapping order is significant and now consumed with ipairs. The first file reserves legacy animation IDs 0–5191; subsequent files append named animations.
+- The loader verifies that the final reserved named animation resolves to the declared final legacy ID.
+- Graphics:loadSpriteTable() forces complex DAT/TAB decoding for standalone sheets. Legacy mode retains its original complex argument.
+- New Game starts the manifest's custom default campaign; campaign and custom-level browsers include the pack's directories.
+
+The generated index builder is resources/build-legacy-animation-index.py. It creates 5192 one-frame transparent CTHG animations named gpt_legacy_00000 through gpt_legacy_05191. The Handyman builder now also writes a copy of handyman.cthg into resources/standalone-pack/Graphics/build. The standalone mapping lists the legacy index first and Handyman second.
+
+This is source-level implementation only. The generated CTHG binaries and all static/map/text assets are still incomplete, and the standalone launch has not yet been attempted. The next actual game launch should occur only after the standalone pack passes its file validator.
