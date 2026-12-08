@@ -51,7 +51,7 @@ If applying manually, insert the following block immediately after `cth_require(
 ```lua
   -- TEMPORARY resource inventory trace. Remove after the audit.
   do
-    local trace_path = "resource-trace.log"
+    local trace_path = "/tmp/corsixth-resource-trace.log"
     local trace_file = assert(io.open(trace_path, "w"))
     local real_io_open = io.open
     local real_lfs_dir = lfs.dir
@@ -124,7 +124,7 @@ If `App` is not visible as a global in a locally modified engine revision, omit 
 6. Visit every screen that is available in that run: staff, research, bank/finances, objectives, options, room/build menus, hire dialogs, award screens, and any other optional panels.
 7. Trigger representative gameplay that loads objects and animations: patients, staff, machines, doors, windows, room construction/editing, repairs, and level transitions.
 8. If movie playback, music, or sound is enabled, let at least one of each play. If the run is demo-only, record that fact.
-9. Exit normally and preserve `/tmp/corsixth-/tmp/corsixth-resource-trace.log`.
+9. Exit normally and preserve `/tmp/corsixth-resource-trace.log`.
 10. Restore the original `app.lua` so the diagnostic code does not become a permanent engine modification.
 
 A single session cannot prove that every conditional resource has been loaded. The log should be labelled with the build/branch, data set (full/demo), enabled features (FFmpeg/audio), and the screens/gameplay actually exercised.
