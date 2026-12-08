@@ -73,14 +73,18 @@ def check_lua(lua: str) -> None:
     campaign = PACK / "Campaigns" / "default.campaign"
     command = (
         "local s=dofile(" + json.dumps(str(strings)) + "); "
-        "assert(type(s)=='table' and #s==64); "
-        "assert(#s[39]==25 and #s[54]==27 and #s[57]==65); "
-        "assert(#s[46]==38 and #s[47]==16 and #s[48]==16); "
+        "assert(type(s)=='table' and #s==64, 'string table must have 64 sections; got '..tostring(#s)); "
+        "assert(#s[39]==25, 'section 39 length mismatch: '..tostring(#s[39])); "
+        "assert(#s[54]==27, 'section 54 length mismatch: '..tostring(#s[54])); "
+        "assert(#s[57]==65, 'section 57 length mismatch: '..tostring(#s[57])); "
+        "assert(#s[46]==38, 'section 46 length mismatch: '..tostring(#s[46])); "
+        "assert(#s[47]==16, 'section 47 length mismatch: '..tostring(#s[47])); "
+        "assert(#s[48]==16, 'section 48 length mismatch: '..tostring(#s[48])); "
         "dofile(" + json.dumps(str(mapping)) + "); "
-        "assert(type(file_mapping)=='table'); "
-        "assert(file_mapping[1]=='build/legacy-animation-index.cthg'); "
-        "assert(file_mapping[2]=='build/handyman.cthg'); "
-        "assert(loadfile(" + json.dumps(str(campaign)) + ")); "
+        "assert(type(file_mapping)=='table', 'file_mapping is not a table'); "
+        "assert(file_mapping[1]=='build/legacy-animation-index.cthg', 'legacy CTHG mapping mismatch'); "
+        "assert(file_mapping[2]=='build/handyman.cthg', 'handyman CTHG mapping mismatch'); "
+        "assert(loadfile(" + json.dumps(str(campaign)) + "), 'default campaign is not valid Lua'); "
     )
     subprocess.run([lua, "-e", command], cwd=ROOT, check=True)
 
