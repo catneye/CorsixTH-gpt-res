@@ -48,3 +48,12 @@ This generates:
 - the initial 6-bit MPalette.dat and matching QData palette files.
 
 The generated sheet uses complex encoding, matching standalone Graphics:loadSpriteTable(). The BMP source tiles and VBlk-0.spec are written under source/vblk. This is placeholder art for the first playable build, not final visual design.
+
+
+## One-command graphics build
+
+The current generated graphics can be built in dependency order with:
+
+    python3 resources/build-standalone-assets.py
+
+This runs the legacy animation index builder, Handyman CTHG builder, VBlk/palette builder, and Data/QData placeholder builder. It requires Pillow, CairoSVG, and Lua 5.1. The output is still a bootstrap set: the map/UI graphics are schematic placeholders and the standalone campaign/map content is authored separately.
