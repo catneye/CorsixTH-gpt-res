@@ -26,9 +26,27 @@ The trace is diagnostic only. It does not change lookup order, return values, de
 
 It does not log the content of any file.
 
-## Temporary instrumentation patch
+## Apply the patch automatically (recommended)
 
-Insert the following block immediately after `cth_require("filesystem")` as described above:
+The repository includes `tools/apply-resource-trace.py`. From the resource repository checkout, run:
+
+```bash
+python3 tools/apply-resource-trace.py ~/game/CorsixTH/CorsixTH-src/CorsixTH/Lua/app.lua
+```
+
+The script verifies the expected insertion marker, creates a byte-for-byte backup named `app.lua.resource-trace.bak`, and inserts a marked trace block. It refuses to patch if the backup already exists, if the block is already present, or if the expected marker is missing. It does not modify any other engine file.
+
+To remove the instrumentation after the run:
+
+```bash
+python3 tools/apply-resource-trace.py --remove ~/game/CorsixTH/CorsixTH-src/CorsixTH/Lua/app.lua
+```
+
+The backup is deliberately retained for comparison/recovery.
+
+## Manual instrumentation patch
+
+If applying manually, insert the following block immediately after `cth_require("filesystem")` inside `App:init()`:
 
 ```lua
   -- TEMPORARY resource inventory trace. Remove after the audit.
@@ -92,7 +110,7 @@ Insert the following block immediately after `cth_require("filesystem")` as desc
   end
 ```
 
-The trace file is opened before `io.open` is wrapped, so the trace writer does not recursively trace itself. Each record is flushed immediately to reduce loss if the process exits abnormally.
+The script's trace file is opened before `io.open` is wrapped, so the trace writer does not recursively trace itself. Each record is flushed immediately to reduce loss if the process exits abnormally. The insertion point is inside `App:init()`, where the file-scope `lfs` local and the global `FileSystem` / `App` classes are available in the inspected upstream source.
 
 If `App` is not visible as a global in a locally modified engine revision, omit the three `wrap_method(App, ...)` lines; `FileSystem`, `io.open`, and `lfs.dir` still provide the main access record. Do not silently adapt the patch to an unknown class layout.
 
