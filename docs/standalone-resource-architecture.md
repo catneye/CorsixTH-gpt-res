@@ -59,7 +59,7 @@ The text manifest corsixth-standalone.txt requires:
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
-The default campaign path is relative to the resource root. The engine rejects absolute paths and parent-directory traversal. The selected charset is taken from the manifest rather than from the original Font00V CRC.
+The default campaign path is relative to the resource root. The engine rejects absolute paths and parent-directory traversal. The selected charset is taken from the manifest rather than from the original Font00V CRC. font_mode=builtin (default) reuses the CorsixTH-embedded CP437 font and requires charset=cp437; font_mode=bitmap loads replacement QData font sheets and supports cp437 or mik.
 
 
 
