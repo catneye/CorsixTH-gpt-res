@@ -37,7 +37,7 @@ These are not Theme Hospital resources. They should not be confused with the gam
 | Watch | Data/Watch01V.DAT/.TAB | In-game clock/watch | New watch/timer art | Not replaced |
 | QData interface sheets | Fax02V, Req04V, Req05V, Req09V, Req10V, Req11V and other lazy sheets listed in resource-inventory.md | Dialogs, request/fax UI, screen panels | New sheet art and matching palettes | Not replaced |
 | QData raw screens | Face01V, Fax01V, Load01V and other raw images listed in inventory | UI screens and portraits | New images and palettes | Not replaced |
-| QData fonts | Font00V, Font01V, Font02V, etc. | Text, dialogs, labels, numeric displays | New font sheets or TTF-backed replacement with compatible metrics | Not replaced |
+| QData fonts | Font00V, Font01V, Font02V, etc. | Legacy text, dialogs, labels, numeric displays | Standalone font_mode=builtin uses CorsixTH's embedded CP437 font; font_mode=bitmap can load replacement sheets | Bypassed in builtin mode |
 | Ghost/shadow data | QData/GHOST1.DAT and any proven runtime ghost tables | Palette ghosting / sprite effects | New ghost data or code-generated replacement; validate all consumers | Audit incomplete |
 | Handyman custom animation | resources/custom-graphics/build/handyman.cthg and resources/standalone-pack/Graphics/build/handyman.cthg | Legacy custom mapping and standalone CTHG append path | Reuse as the first named replacement group after the legacy placeholder index | Partial replacement only |
 
