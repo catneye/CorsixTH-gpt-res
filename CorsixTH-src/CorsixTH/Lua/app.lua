@@ -1473,11 +1473,8 @@ function App:checkStandaloneResourceFolder(path)
     "Data/Money01V.dat", "Data/Money01V.tab",
     "Data/Lang-0.dat",
     "QData/SPointer.dat", "QData/SPointer.tab",
-    "QData/Font00V.dat", "QData/Font00V.tab",
-    "QData/Font01V.dat", "QData/Font01V.tab",
-    "QData/Font39V.dat", "QData/Font39V.tab",
-    "QData/Font40V.dat", "QData/Font40V.tab",
     "QData/Load01V.dat",
+    "QData/Ghost1.dat", "QData/Ghost66.dat",
     "QData/Area01V.pal", "QData/Award01V.pal", "QData/Award02V.pal",
     "QData/Bid01V.pal", "QData/Brief01V.pal", "QData/Cred01V.pal",
     "QData/Fame01V.pal", "QData/Fax01V.pal", "QData/Load01V.pal",
@@ -1490,6 +1487,42 @@ function App:checkStandaloneResourceFolder(path)
     "Graphics/build/legacy-animation-index.cthg",
     "Graphics/build/handyman.cthg",
   }
+  local qdata_sheets = {
+    "Award03V", "Bank02V", "DrugN02V", "Fax02V", "Graph02V",
+    "Lettr02V", "Pol02V", "Rep02V", "Res02V", "Staff02V", "Town02V",
+    "Req00V", "Req01V", "Req02V", "Req03V", "Req04V", "Req05V",
+    "Req06V", "Req09V", "Req10V", "Req11V", "Req12V", "Req13V",
+  }
+  for _, name in ipairs(qdata_sheets) do
+    required_files[#required_files + 1] = "QData/" .. name .. ".dat"
+    required_files[#required_files + 1] = "QData/" .. name .. ".tab"
+  end
+
+  local qdata_fonts = {
+    "Font00V", "Font01V", "Font02V", "Font04V", "Font05V", "Font09V",
+    "Font16V", "Font18V", "Font19V", "Font24V", "Font25V", "Font26V",
+    "Font31V", "Font34V", "Font35V", "Font36V", "Font37V", "Font38V",
+    "Font39V", "Font40V", "Font43V", "Font44V", "Font45V", "Font46V",
+    "Font47V", "Font50V", "Font51V", "Font60V", "Font74V", "Font100V",
+    "Font101V", "Font102V", "Font105V", "Font106V", "Font110V",
+    "Font111V", "Font112V", "Font113V", "Font115V", "Font120V",
+    "Font121V", "Font122V", "Font124V", "Font250V", "Font500V",
+    "Font501V", "Font502V",
+  }
+  for _, name in ipairs(qdata_fonts) do
+    required_files[#required_files + 1] = "QData/" .. name .. ".dat"
+    required_files[#required_files + 1] = "QData/" .. name .. ".tab"
+  end
+
+  local qdata_raw = {
+    "Face01V", "Fax01V", "Load01V", "Award01V", "Award02V", "Bank01V",
+    "DrugN01V", "Graph01V", "Pol01V", "Rep01V", "Res01V", "Staff01V",
+    "Stat01V", "Town01V",
+  }
+  for _, name in ipairs(qdata_raw) do
+    required_files[#required_files + 1] = "QData/" .. name .. ".dat"
+  end
+
   local missing = {}
   for _, filename in ipairs(required_files) do
     if not self.fs:fileExists(filename) then
