@@ -111,3 +111,19 @@ Do not change the default legacy profile while introducing this mode. Preserve c
 - The custom-campaign browser is already capable of discovering campaign descriptors from the engine campaign directory and user campaign directory. This is a viable basis for standalone campaign discovery, but the default New Game action is still hard-wired to the original campaign.
 
 These callsites expand the replacement inventory beyond world sprites: UI font/palette, money graphics, binary language strings, speech archive selection, difficulty discovery, and the default campaign launch path must all be addressed.
+
+
+## 9. Animation IDs are a code-level dependency, not just a file dependency
+
+The object definitions in `Lua/objects` contain many numeric references such as `build_preview_animation`, `idle_animations`, `usage_animations`, `multi_usage_animations`, and `crashed_animation`. Examples in the audited source include analyser, autopsy, bed, bench, bin, bookcase, cabinet, chair, computer, console, couch, crash trolley, desk, and doors.
+
+These numbers refer to the legacy animation table's numeric ID space. A fresh CTHG-only animation manager does not automatically preserve those IDs: its animation records are loaded from the CTHG payload, and IDs are determined by the records actually present. Consequently, merely skipping the original VSPR/ANI files and loading the current Handyman CTHG would leave most existing object and humanoid definitions pointing at missing or unrelated animation IDs.
+
+The standalone asset design must choose one of two explicit strategies:
+
+1. **Compatibility ID map:** define a complete stable mapping from every legacy animation ID referenced by Lua to a named/new CTHG animation, and resolve those IDs before runtime use; or
+2. **Lua definition migration:** replace numeric references throughout object, humanoid, action, room, and other definitions with named animation identifiers or IDs allocated from a generated manifest.
+
+The same issue exists for static sprite indices and map tile indices: the current VSPR/VBLK sheets and their numeric indices are a contract with the Lua definitions and map data. Replacing the art while retaining IDs is possible only if the replacement sheet preserves the required index semantics; otherwise all dependent definitions/maps must be migrated together.
+
+This is a blocking design decision for the standalone animation and static-graphics pipeline. It must be resolved before treating any replacement CTHG/static sheet as complete.
