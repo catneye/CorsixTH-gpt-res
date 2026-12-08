@@ -414,6 +414,7 @@ function Graphics:loadBuiltinFont()
     local sheet = TH.sheet()
     sheet:setPalette(palette)
     sheet:load(dernc(tab), dernc(dat), true, self.target)
+    self.builtin_font_sheet = sheet
     font = TH.bitmap_font()
     font:setSheet(sheet, charsets["cp437"]) -- CorsixTH only ships with a cp437 font
     font:setSeparation(1, 0)
@@ -684,6 +685,19 @@ end
 --  apply_ui_scale (boolean) Whether to apply the UI scale factor to the font
 --    size.
 function Graphics:loadFontAndSpriteTable(dir, name, complex, palette, font_options)
+  if self.app.using_standalone_resources and
+      self.app.standalone_font_mode == "builtin" then
+    -- The built-in CorsixTH font is independent of Theme Hospital assets.
+    -- Reuse its embedded sheet for all standalone UI font roles.
+    self:loadBuiltinFont()
+    local options = {}
+    for key, value in pairs(font_options or {}) do
+      options[key] = value
+    end
+    options.force_bitmap = true
+    return self:loadFont(self.builtin_font_sheet, options)
+  end
+
   local sprite_table = self:loadSpriteTable(dir, name, complex, palette)
 
   font_options = font_options or {}
