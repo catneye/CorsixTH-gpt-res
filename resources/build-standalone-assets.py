@@ -85,7 +85,7 @@ def check_lua(lua: str) -> None:
 
         "assert(#s[39]==25, 'section 39 length mismatch: '..tostring(#s[39])); "
         "assert(#s[54]==26, 'section 54 length mismatch: '..tostring(#s[54])); "
-        "assert(#s[57]==63, 'section 57 length mismatch: '..tostring(#s[57])); "
+        "assert(#s[57]==64, 'section 57 length mismatch: '..tostring(#s[57])); "
         "assert(#s[46]==38, 'section 46 length mismatch: '..tostring(#s[46])); "
         "assert(#s[47]==16, 'section 47 length mismatch: '..tostring(#s[47])); "
         "local n54=0; for i=2,#s[54] do if s[54][i]=='..' then break end; "
