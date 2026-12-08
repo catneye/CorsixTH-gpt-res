@@ -157,9 +157,23 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
     draw_floor(image, draw, fill, detail, style)
 
     if "corner" in lower or "edge" in lower:
-        # A visible grey path transition on the lower/right part of the tile.
-        draw.polygon([(16, 8), (31, 8), (16, 15)], fill=color("concrete"))
-        draw.line((16, 8, 31, 8), fill=color("concrete_light"))
+        # A visible path/grass transition. The source description states
+        # which material is the base and which material forms the transition.
+        overlay = color("grass") if "concrete tile" in lower else color("concrete")
+        if "south-west" in lower:
+            points = [(0, 8), (16, 8), (16, 15)]
+        elif "north-west" in lower:
+            points = [(0, 8), (16, 0), (16, 8)]
+        elif "north-east" in lower:
+            points = [(16, 0), (31, 8), (16, 8)]
+        elif "north" in lower:
+            points = [(0, 8), (16, 0), (31, 8), (16, 8)]
+        elif "west" in lower:
+            points = [(0, 8), (16, 0), (16, 15), (0, 8)]
+        else:
+            points = [(16, 8), (31, 8), (16, 15)]
+        draw.polygon(points, fill=overlay)
+        draw.line(points + [points[0]], fill=color("concrete_light"))
     if "rocks" in lower:
         draw.ellipse((9, 6, 12, 9), fill=color("stone"))
         draw.ellipse((20, 8, 23, 11), fill=color("concrete_light"))
@@ -303,6 +317,8 @@ def make_sprite(sprite_id: int, row: dict[str, str]) -> Image.Image:
     if category in ("north_wall", "west_wall") and not row["height"]:
         height = 3
 
+    if "lamp post" in desc.lower():
+        return make_lamp_tile(height, desc)
     if category == "outside_ground":
         return make_outside_tile(sprite_id, desc)
     if category == "interior_floor":
