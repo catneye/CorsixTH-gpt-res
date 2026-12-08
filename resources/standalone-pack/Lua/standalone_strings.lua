@@ -200,4 +200,43 @@ S[64] = {
   "Percentage killed", "Hospital value", "Percentage cured",
 }
 
+
+-- The legacy original_strings.lua menu parser scans section 23 until "..".
+-- Supply twelve menu groups instead of leaving the generic placeholders in
+-- place; each group is separated by "." and the list ends with "..".
+local menu_groups = {
+  {"File", "Options", "Display", "Charts", "Debug"},
+  {"Load", "Save", "Restart", "Quit"},
+  {"Sound", "Announcements", "Music", "Sound volume",
+   "Announcement volume", "Music volume", "Autosave", "Game speed", "Jukebox"},
+  {"High resolution", "Low resolution", "Shadows"},
+  {"Statement", "Casebook", "Policy", "Research", "Graphs",
+   "Staff listing", "Bank manager", "Status", "Briefing"},
+  {"Object cells", "Entry cells", "Keep-clear cells", "Navigation bits",
+   "Remove walls", "Remove objects", "Display pager", "Mapwho checking",
+   "Plant pagers", "Porter pagers", "Pixbuf cells", "Navigation debug",
+   "Show navigation cells", "Machine pagers", "Room status",
+   "Large cells", "Help hotspots", "Win game animation",
+   "Win level animation", "Lose game animation"},
+  {"Load game 1", "Load game 2", "Load game 3", "Load game 4"},
+  {"Save game 1", "Save game 2", "Save game 3", "Save game 4"},
+  {"100%", "90%", "80%", "70%", "60%", "50%", "40%", "30%", "20%", "10%"},
+  {"Volume 1", "Volume 2", "Volume 3"},
+  {"Volume 1", "Volume 2", "Volume 3"},
+  {"Slowest", "Slower", "Normal", "Maximum speed", "Fastest"},
+}
+S[23] = {}
+local menu_index = 2
+for group_index, group in ipairs(menu_groups) do
+  for item_index, item in ipairs(group) do
+    S[23][menu_index] = item
+    menu_index = menu_index + 1
+  end
+  if group_index < #menu_groups then
+    S[23][menu_index] = "."
+    menu_index = menu_index + 1
+  end
+end
+S[23][menu_index] = ".."
+
 return S
