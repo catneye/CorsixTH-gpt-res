@@ -593,3 +593,19 @@ The upstream `Graphics` loader reads `file_mapping.txt` only when `use_new_graph
 **Standalone implication:** keep the Handyman CTHG payload as one replaceable/additive animation family, but do not count it as evidence that the base character/world animation set has been replaced. The standalone graphics profile still needs a complete base animation set and migration of original numeric animation references, plus static/map/UI art.
 
 **Evidence boundary:** the directory listing establishes the two local files and their sizes. The mapping content cited above comes from the current resources-repository branch; the user's local `file_mapping.txt` content and exact local `graphics.lua` revision should be compared before relying on byte-for-byte equivalence.
+
+
+## 15. Standalone startup gate and additional entry-point dependencies
+
+The dedicated source-level startup audit is maintained in [standalone-startup-runtime-audit.md](standalone-startup-runtime-audit.md). It documents the mandatory Theme Hospital install gate in `App:init()`, the original-install validation requirements, direct resource-access paths, and the standalone implementation order.
+
+Additional source callsites verified in the committed engine snapshot:
+
+- Normal UI requires `QData/Pref01V.pal` and `QData/Font00V`; minimal UI uses CorsixTH's built-in font.
+- Main menu background uses CorsixTH's own `Bitmap/mainmenu*.dat` and palette resources.
+- Floating money display uses original `Data/Money01V`.
+- Language Lua definitions are application code, but `LoadStrings()` reads original binary string tables through `App:readDataFile()`.
+- New Game difficulty options probe `Levels/Easy01.SAM` and `Levels/Hard01.SAM`; starting a new game calls the numeric original-campaign loader and assigns `TH.campaign`. A standalone profile must replace this default entry path with a custom campaign/level.
+- The custom-campaign browser already scans the engine and user campaign directories and can serve as the basis for standalone campaign discovery.
+
+These findings are additive to the inventory above and do not imply that the full runtime asset set has been exhausted.
