@@ -36,6 +36,11 @@ local details_width = 280
 --!param path (string) The path that should contain level files.
 --!param items (table) Table to insert the level metadata into.
 local findLevelsInDir = function(path, items)
+  -- Standalone packs may keep all maps beside their campaign descriptors and
+  -- omit the optional top-level Levels directory.
+  if lfs.attributes(path, "mode") ~= "directory" then
+    return
+  end
   for file in lfs.dir(path) do
     if file:match("%.level$") then
       local level_info, err = TheApp:readLevelFile(path .. file)
