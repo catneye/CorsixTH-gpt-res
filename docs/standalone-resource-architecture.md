@@ -16,7 +16,9 @@ The CTHG loader has an important capability: each CTHG file contains its own spr
 
 This means the animation subsystem may be made independent of `VSPR-0.DAT` and the four original `.ANI` tables without inventing a new native animation format. The existing `Graphics:loadAnimations()` function still unconditionally loads the original files, so a separate standalone branch is required. More importantly, all gameplay references to original numeric animation IDs must be migrated to IDs/groups provided by the replacement CTHG set. Named CTHG groups can be retrieved through the existing `getAnimations(tile_size, name)` binding. The CTHG route is therefore technically promising, but it does not automatically remap the many original numeric IDs used throughout Lua.
 
-The static map has a separate requirement. The native map renderer draws floor, north-wall, west-wall, and UI tile layers from one configured sprite sheet. The ordinary `TH.sheet():load()` interface reads the legacy TAB/DAT sprite-table/chunk format. A replacement static map sheet can potentially be generated in that format, but the palette, sprite indexes, tile IDs, and map data must all agree. Alternatively, the engine would need a new loader for another replacement sheet format.
+The static map has a separate requirement. The native map renderer draws floor, north-wall, west-wall, and UI tile layers from one configured sprite sheet. The ordinary `TH.sheet():load()` interface reads the legacy TAB/DAT sprite-table/chunk format. The upstream native reader documents the TAB record as exactly six bytes: a 32-bit little-endian offset into DAT, followed by one-byte width and one-byte height. It decodes each sprite's chunk stream from that offset. This makes a replacement sheet generator feasible without using any original image data, but the generator must emit the expected chunk encoding and the selected `complex` mode must match the DAT stream.
+
+Map tile cells store four layers (`ground`, `north_wall`, `west_wall`, `ui`). For each layer, the lower byte is the sprite index and the upper byte contains draw flags. The native map renderer uses the sheet supplied through `Map:setBlocks()`. Therefore, a new map-art set can retain the existing binary table/chunk interface while replacing all pixel data, but it must either preserve the numeric tile IDs expected by map files or migrate every map's tile IDs together with the sheet.
 
 ## 3. Recommended first implementation: directory-based resource package
 
@@ -179,3 +181,15 @@ The inspected upstream implementation provides these concrete facts:
 - The standalone path must set the canvas before loading CTHG, as the CTHG sprite sheet allocates its sprite storage against that render target.
 
 This is source-level validation of the loader design, not yet a running-game proof. It must still be tested with a minimal CTHG-only manager, then with the game's Lua animation tables converted away from original numeric IDs.
+
+
+### Static sprite-table format constraints
+
+The upstream `sprite_sheet::load_from_th_file()` reader confirms:
+- each TAB entry is 6 bytes;
+- bytes 0–3 are a little-endian 32-bit offset into the DAT chunk stream;
+- byte 4 is sprite width and byte 5 is sprite height (both unsigned 8-bit values);
+- the loader allocates one sprite per TAB entry and decodes each sprite from the corresponding DAT offset;
+- the `complex` flag is passed from Lua to the native chunk decoder, so replacement generators must match the expected chunk mode for each sheet.
+
+This means the existing native sheet API can load replacement art without Theme Hospital source files, as long as a replacement asset pipeline emits valid TAB/DAT data and compatible palettes. The map sheet is specifically loaded as `Data/VBlk-0` and passed to `Map:setBlocks()`. The map's four layers use the same sheet and encode sprite index in the low byte and draw flags in the high byte.
