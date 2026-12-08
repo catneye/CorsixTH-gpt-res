@@ -151,6 +151,16 @@ function UINewGame:buttonStart()
 end
 
 function UINewGame:startGame(difficulty)
+  if TheApp.using_standalone_resources then
+    local app = self.ui.app
+    app:loadCampaign(app.standalone_default_campaign)
+    if self.start_tutorial and app.world then
+      app.ui.start_tutorial = true
+      app.ui:startTutorial()
+    end
+    return
+  end
+
   if self.ui.app:loadLevel(1, difficulty, nil, nil, nil, nil,
       _S.errors.load_level_prefix, nil) and self.ui.app.world then
     self.ui.app.moviePlayer:playAdvanceMovie(1)
