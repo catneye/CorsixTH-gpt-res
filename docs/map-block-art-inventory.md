@@ -2,7 +2,7 @@
 
 Source: CorsixTH-src/CorsixTH/Lua/dialogs/resizables/map_editor.lua, standalone branch snapshot.
 
-The map editor contains 211 numeric references to VBlk sprites, covering 117 unique indices. The highest referenced index is 210, so a replacement VBlk-0 sheet must contain at least 211 entries to preserve the built-in editor presets.
+The map editor source contains 211 numeric matches when commented-out entries are included. There are 114 unique active sprite indices (117 unique values including three commented-out candidates). The highest active referenced index is 210, so a replacement VBlk-0 sheet must contain at least 211 entries to preserve the built-in editor presets.
 
 ## Built-in map-editor categories
 
