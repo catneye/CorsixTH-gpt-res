@@ -228,6 +228,15 @@ function Strings:load(language, no_restriction, no_inheritance)
     end,
     -- LoadStrings() should return the original game string table
     LoadStrings = function(filename)
+      if self.app.using_standalone_resources and
+          self.app.standalone_strings_mode == "lua" then
+        local chunk, err = loadfile(self.app.standalone_strings_file)
+        assert(chunk, err or "Cannot load standalone string table")
+        local strings = chunk()
+        assert(type(strings) == "table",
+               "Standalone string table must return a table")
+        return strings
+      end
       return assert(TH.LoadStrings(self.app:readDataFile(filename)),
                     "Cannot load original string file '" .. filename .. "'")
     end,
