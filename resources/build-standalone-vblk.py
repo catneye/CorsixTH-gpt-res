@@ -259,10 +259,11 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
         draw.rectangle((8, 10, 24, min(image.height - 12, 28)), fill=color("window"), outline=color("wall_shadow"))
         draw.line((16, 10, 16, min(image.height - 12, 28)), fill=color("window_light"))
         draw.line((8, 19, 24, 19), fill=color("window_light"))
-    if "doorway" in lower:
-        draw.rectangle((8, 13, 23, image.height - 2), fill=color("wood"), outline=color("wood_dark"))
-        draw.rectangle((10, 15, 21, image.height - 4), outline=color("wood_light"))
-        draw.point((19, image.height - 17), fill=color("flower_yellow"))
+    # Doorway wall sprites are only the two wall-frame fragments at the
+    # sides of an entrance. The entrance door itself is a separate map
+    # object (map_editor.lua: objects={{type="entrance_door", ...}}).
+    # Drawing a complete wooden door into every fragment duplicates the
+    # door leaf and makes wall runs look like a row of doors.
     return image
 
 
