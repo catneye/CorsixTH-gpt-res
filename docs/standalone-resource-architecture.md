@@ -193,3 +193,10 @@ The upstream `sprite_sheet::load_from_th_file()` reader confirms:
 - the `complex` flag is passed from Lua to the native chunk decoder, so replacement generators must match the expected chunk mode for each sheet.
 
 This means the existing native sheet API can load replacement art without Theme Hospital source files, as long as a replacement asset pipeline emits valid TAB/DAT data and compatible palettes. The map sheet is specifically loaded as `Data/VBlk-0` and passed to `Map:setBlocks()`. The map's four layers use the same sheet and encode sprite index in the low byte and draw flags in the high byte.
+
+
+### CTHG sprite-sheet lifetime constraint
+
+The native `animation_manager` stores CTHG sprite sheets in `std::vector<sprite_sheet> custom_sheets`, while loaded animation elements retain pointers to those sheets. Consequently, the address of each stored sheet must remain stable for as long as animation elements refer to it.
+
+The user's local engine change to construct the sheet in `custom_sheets` before passing its address to `load_elements()` addresses the temporary-stack-object lifetime problem in the upstream implementation. There is a second consideration for a standalone pack that loads several CTHG files: later vector growth can reallocate the vector and invalidate pointers to earlier sheets. The implementation must therefore either reserve sufficient capacity before loading all CTHG files, use a container/ownership scheme with stable object addresses, or deliberately bundle all replacement animations into one CTHG file. The current resource repository's `file_mapping.txt` lists one CTHG file, so the single-file approach is already compatible with the present layout; it should be retained or the native storage changed before splitting the animation set across multiple CTHG files.
