@@ -414,9 +414,16 @@ function Graphics:loadBuiltinFont()
       end
     end
     local palette = TH.palette(dernc(pal))
+    local data_tab, data_dat = dernc(tab), dernc(dat)
     local sheet = TH.sheet()
-    sheet:setPalette(palette)
-    sheet:load(dernc(tab), dernc(dat), true, self.target)
+    local function sheet_reloader(target_sheet)
+      target_sheet:setPalette(palette)
+      if not target_sheet:load(data_tab, data_dat, true, self.target) then
+        error("Cannot load the embedded CorsixTH font sheet")
+      end
+    end
+    self.reload_functions[sheet] = sheet_reloader
+    sheet_reloader(sheet)
     self.builtin_font_sheet = sheet
     font = TH.bitmap_font()
     font:setSheet(sheet, charsets["cp437"]) -- CorsixTH only ships with a cp437 font
