@@ -191,3 +191,5 @@ platform. Missing optional standalone browser directories are skipped rather tha
 raising an `lfs.dir` error. This closes the source-level gap between discovering a
 campaign/level descriptor and resolving the files it references.
 
+
+The standalone root must be an extracted filesystem directory, not an ISO image. The graphics mapping and CTHG payloads are opened with host file I/O, as is Lua/standalone_strings.lua when strings_mode=lua; the validator checks these direct-read files before enabling standalone mode.
