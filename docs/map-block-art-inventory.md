@@ -38,3 +38,6 @@ The helipad preset reuses road sprites 4 and 5 in a 5×5 arrangement; it does no
 6. Pond/water tiles.
 7. Hedges and foliage.
 8. Lamp posts and garden marble variants.
+
+
+A machine-readable index with one row per active sprite ID, category, height, layer type, multi-tile offsets, and source comment is available in [map-block-sprite-index.csv](map-block-sprite-index.csv).
