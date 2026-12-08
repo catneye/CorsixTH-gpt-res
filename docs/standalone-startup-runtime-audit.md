@@ -215,3 +215,16 @@ static resources/palettes, both mapped CTHG binaries, standalone strings, and th
 custom campaign/map. Launch with the original Theme Hospital directory unavailable,
 so the test proves the standalone path rather than accidentally using legacy data.
 
+
+
+## 8. New Game must honor the manifest's default campaign
+
+A source review found that the standalone validator required and checked `default_campaign`, and stored it as `App.standalone_default_campaign`, but no runtime callsite consumed that field. The main-menu New Game button still opened `UINewGame`, whose selection flow is tied to the original Theme Hospital campaign and its numeric levels. This made the manifest's required default campaign ineffective and prevented the intended standalone first-game path.
+
+Fixed in `CorsixTH/Lua/dialogs/resizables/main_menu.lua`: when `using_standalone_resources` is true, New Game now calls `App:loadCampaign(App.standalone_default_campaign)`. The legacy path remains unchanged. This is a source-level correction; it has not been compiled or exercised in the user's local game.
+
+## 9. Remaining pre-launch gates
+
+The checked-in standalone pack is a build workspace, not yet a complete runtime package. Its tracked tree currently contains the manifest, campaign/map, Lua string table, file mapping, and legacy CTHG index, but not the generated `Data/` and `QData/` runtime assets or `Graphics/build/handyman.cthg`. The one-command builder is intended to generate these files. The validator explicitly checks the static sheets, palettes, raw images, ghost data, and both CTHG payloads. Do not configure this workspace for a game launch until the builder succeeds and all validator requirements are present.
+
+The builder's VBlk path deliberately emits complex sprite-sheet encoding, and the standalone loader forces `complex=true` for standalone sprite tables. This is internally consistent at the current source level. Runtime validation is still required for the native DAT/TAB decoder and for actual map rendering.
