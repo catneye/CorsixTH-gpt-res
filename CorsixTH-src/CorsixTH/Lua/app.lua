@@ -1542,6 +1542,19 @@ function App:checkStandaloneResourceFolder(path)
     required_files[#required_files + 1] = "QData/" .. name .. ".dat"
   end
 
+  -- Lose-screen overlays use two legacy bitmap fonts, but only when
+  -- the standalone pack actually ships at least one lose movie.
+  local anim_movies = self.fs:listFiles("Anims") or {}
+  for _, movie in pairs(anim_movies) do
+    if movie:upper():match(pathsep .. "LOSE%d+%.[^" .. pathsep .. "]+$") then
+      required_files[#required_files + 1] = "QData/Font39V.dat"
+      required_files[#required_files + 1] = "QData/Font39V.tab"
+      required_files[#required_files + 1] = "QData/Font40V.dat"
+      required_files[#required_files + 1] = "QData/Font40V.tab"
+      break
+    end
+  end
+
   local missing = {}
   for _, filename in ipairs(required_files) do
     if not self.fs:fileExists(filename) then
