@@ -107,11 +107,13 @@ The resource root is selected with the config setting standalone_resources. The 
 
     format_version=1
     charset=cp437
+    font_mode=builtin
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
 
 - format_version must be 1.
 - charset must be cp437 or mik. It replaces the legacy Font00V CRC-based charset detection.
+- font_mode is builtin (default) or bitmap. builtin reuses the CorsixTH-embedded CP437 font and requires charset=cp437; bitmap loads replacement QData font sheets and supports cp437 or mik.
 - legacy_animation_count declares how many legacy numeric animation IDs the first CTHG file must reserve; current engine data uses 5192.
 - default_campaign is a relative path from the resource root. Use forward slashes in the manifest. Parent-directory traversal and absolute paths are rejected.
 - The referenced campaign file must exist.
@@ -139,7 +141,7 @@ This is startup and content-root plumbing only. It does not create replacement a
 
 The standalone validator currently requires:
 - Data: MPalette; VBlk-0; MPointer; Panel02V; PullDV; Watch01V; Money01V; Lang-0.
-- QData: SPointer; every runtime sheet, font pair, and raw screen image listed in sections 2.2 and 2.3 of resource-inventory.md; GHOST1 and GHOST66; all eagerly loaded demo/full palettes listed in section 2.4.
+- QData: SPointer; every runtime non-font sheet and raw screen image listed in sections 2.2 and 2.3 of resource-inventory.md; GHOST1 and GHOST66; all eagerly loaded demo/full palettes listed in section 2.4. If font_mode=bitmap, all runtime QData font pairs are required too. With font_mode=builtin, no QData font sheets are loaded.
 - Graphics: file_mapping.txt, build/legacy-animation-index.cthg, build/handyman.cthg.
 
 This is the known runtime QData inventory, not a claim that every possible legacy resource has been proven necessary. P_COMP.LEX and S_COMP.LEX remain unresolved catalogue claims; GHOST2 is AnimView-only in the current source audit. Keep the validator synchronized with any newly discovered runtime consumers.
