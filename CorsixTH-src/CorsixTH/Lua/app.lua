@@ -1558,6 +1558,26 @@ function App:checkStandaloneResourceFolder(path)
     root = root:sub(1, -2)
   end
 
+  -- CTHG animation payloads and the pack-owned Lua string table are opened
+  -- through host file I/O rather than FileSystem's ISO provider. Require an
+  -- extracted directory so these direct reads cannot fail later at startup.
+  local direct_files = {
+    "Graphics/file_mapping.txt",
+    "Graphics/build/legacy-animation-index.cthg",
+    "Graphics/build/handyman.cthg",
+  }
+  if strings_mode == "lua" then
+    direct_files[#direct_files + 1] = "Lua/standalone_strings.lua"
+  end
+  for _, filename in ipairs(direct_files) do
+    local file = io.open(root .. pathsep .. filename, "rb")
+    if not file then
+      return false, { "Standalone resource file must be accessible from an extracted directory: " ..
+          filename }
+    end
+    file:close()
+  end
+
   self.using_demo_files = false
   self.using_standalone_resources = true
   self.standalone_resources_root = root
