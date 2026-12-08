@@ -11,6 +11,7 @@ Requires Pillow, CairoSVG, and Lua 5.1. Set LUA=lua5.1 if needed.
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -65,6 +66,29 @@ def check_tab(path: Path, minimum_sprites: int) -> None:
         raise RuntimeError(
             f"TAB has {size // 6} sprites, expected at least {minimum_sprites}: {path}"
         )
+
+
+def check_vblk_dimensions(path: Path) -> None:
+    tab = path.read_bytes()
+    index_csv = ROOT / "docs" / "map-block-sprite-index.csv"
+    with index_csv.open(newline="", encoding="utf-8") as file:
+        rows = csv.DictReader(file)
+        for row in rows:
+            sprite_id = int(row["sprite_id"])
+            category = row["category"]
+            expected_height = int(row["height"]) if row["height"] else (
+                3 if category in ("north_wall", "west_wall") else 1
+            )
+            record = tab[sprite_id * 6:(sprite_id + 1) * 6]
+            if len(record) != 6:
+                raise RuntimeError(f"VBlk TAB is missing sprite {sprite_id}")
+            width, height = record[4], record[5]
+            expected = (64, expected_height * 32)
+            if (width, height) != expected:
+                raise RuntimeError(
+                    f"VBlk sprite {sprite_id} has dimensions {width}x{height}; "
+                    f"expected {expected[0]}x{expected[1]} for CorsixTH map geometry"
+                )
 
 
 def check_lua(lua: str) -> None:
@@ -139,6 +163,7 @@ def preflight() -> None:
     require_file("Data/MPalette.dat", 768)
     require_file("QData/Ghost1.dat", 7 * 256)
     check_tab(PACK / "Data" / "VBlk-0.tab", 211)
+    check_vblk_dimensions(PACK / "Data" / "VBlk-0.tab")
 
     for name in DATA_SHEETS:
         require_file(f"Data/{name}.dat")
