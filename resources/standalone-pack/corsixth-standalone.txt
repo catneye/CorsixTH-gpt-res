@@ -1,0 +1,6 @@
+format_version=1
+charset=cp437
+font_mode=builtin
+strings_mode=lua
+legacy_animation_count=5192
+default_campaign=Campaigns/default.campaign
