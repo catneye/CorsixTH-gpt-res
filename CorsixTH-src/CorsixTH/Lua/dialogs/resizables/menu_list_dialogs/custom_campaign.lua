@@ -102,16 +102,20 @@ end
 function UICustomCampaign:_createCampaignList()
   -- Find all campaign files in given folders and their subfolders (one level deep)
   for _, folder in ipairs(self.paths_table) do
-    for item in lfs.dir(folder) do
-      local path = folder .. item
-      if lfs.attributes(path, "mode") == "directory" and not item:match("^%.") then
-        for file in lfs.dir(path) do -- Check subfolders
-          if file:match("%.campaign$") then
-            self:_readCampaignFile(path .. package.config:sub(1, 1), file)
+    -- A standalone pack may omit an optional Campaigns directory when its
+    -- default campaign is stored elsewhere. Missing search roots are skipped.
+    if lfs.attributes(folder, "mode") == "directory" then
+      for item in lfs.dir(folder) do
+        local path = folder .. item
+        if lfs.attributes(path, "mode") == "directory" and not item:match("^%.") then
+          for file in lfs.dir(path) do -- Check subfolders
+            if file:match("%.campaign$") then
+              self:_readCampaignFile(path .. package.config:sub(1, 1), file)
+            end
           end
+        elseif path:match("%.campaign$") then
+          self:_readCampaignFile(folder, item)
         end
-      elseif path:match("%.campaign$") then
-        self:_readCampaignFile(folder, item)
       end
     end
   end
