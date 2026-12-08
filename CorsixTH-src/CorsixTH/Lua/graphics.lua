@@ -831,10 +831,12 @@ function Graphics:loadAnimations(dir, prefix)
   end
 
   if self.app.using_standalone_resources then
+    local first_legacy_id = anims:getAnimations(32, "gpt_legacy_00000")
     local last_legacy_name = ("gpt_legacy_%05d"):format(
         self.app.standalone_legacy_animation_count - 1)
     local last_legacy_id = anims:getAnimations(32, last_legacy_name)
-    if last_legacy_id ~= self.app.standalone_legacy_animation_count - 1 then
+    if first_legacy_id ~= 0 or
+        last_legacy_id ~= self.app.standalone_legacy_animation_count - 1 then
       error("Standalone animation index does not provide the declared legacy animation ID range")
     end
   end
