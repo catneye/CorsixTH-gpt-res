@@ -256,3 +256,8 @@ Fixed in `CorsixTH/Lua/movie_player.lua`: scan the `Anims/` directory first, the
 ## 12. Conditional validation for optional lose movies
 
 After making lose-overlay fonts lazy, the standalone validator now mirrors the runtime condition: it scans an optional `Anims/` directory and adds `QData/Font39V` and `QData/Font40V` DAT/TAB to the required-file list only when a `LOSE<n>.*` movie is present. This prevents both false failures for a movie-free standalone pack and late graphics-loader failures for a pack that includes lose movies without their overlay fonts.
+
+
+## 13. Standalone packs must be extracted directories
+
+The standalone loader uses `FileSystem` for packed resource reads, but campaign and level definitions are opened with host `loadfile`/`io.open`; CTHG mappings and Lua strings also use direct host I/O. Allowing an ISO-backed `FileSystem:setRoot()` here could pass manifest/resource validation but fail later when the game opens its campaign. The validator now requires the standalone root to be a real directory and includes the manifest's `default_campaign` file in the direct-I/O accessibility check. The documented pack workflow is therefore explicitly extracted-directory based.
