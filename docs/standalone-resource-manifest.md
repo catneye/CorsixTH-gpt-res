@@ -170,3 +170,10 @@ The bundled sheet encoder in CorsixTH/Bitmap/lib_spritesheet.lua implements comp
 The standalone profile now forces complex=true in Graphics:loadSpriteTable(), including the map block sheet and sheets whose legacy callsites pass false. Legacy Theme Hospital mode retains the original per-call complex argument.
 
 Therefore all standalone DAT/TAB sprite sheets must be generated with complex encoding. This includes VBlk-0, UI sheets, cursors, money/watch sheets, and bitmap-font sheets. The animation system uses CTHG RGBA sprite data rather than a VSPR indexed sheet. Raw indexed images such as Load01V use the separate mkraw.lua path and their own .pal files.
+
+
+## Map block sheet index requirement
+
+A source scan of Lua/dialogs/resizables/map_editor.lua found 211 distinct numeric VBlk sprite references, with a maximum referenced index of 210. The map editor's built-in terrain/wall/door/window/decor presets therefore require at least 211 entries in the replacement VBlk-0 sheet if those presets are retained. The sheet may contain up to 256 indices per map layer because the map cell stores the sprite index in one byte.
+
+The standalone pack should initially preserve the map editor's VBlk index assignments 0–210 while replacing the pixels. If the tile taxonomy is redesigned, update the map editor presets and all shipped map data together.
