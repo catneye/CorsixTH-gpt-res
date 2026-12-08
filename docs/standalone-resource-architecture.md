@@ -180,7 +180,7 @@ The inspected upstream implementation provides these concrete facts:
 - A fresh manager has zero record counts, so the CTHG loader's append offsets begin at zero. No original `.ANI` data is structurally required by this loader.
 - The standalone path must set the canvas before loading CTHG, as the CTHG sprite sheet allocates its sprite storage against that render target.
 
-This is source-level validation of the loader design, not yet a running-game proof. It must still be tested with a minimal CTHG-only manager, then with the game's Lua animation tables converted away from original numeric IDs.
+This is source-level validation of the loader design. The standalone implementation now preserves the existing numeric animation ID contract instead of migrating the hundreds of Lua references: a generated CTHG index reserves one placeholder animation for each legacy ID (0–5191), then the named custom CTHG animations are appended. This needs a running-game proof.
 
 
 ### Static sprite-table format constraints
@@ -197,9 +197,9 @@ This means the existing native sheet API can load replacement art without Theme 
 
 ### CTHG sprite-sheet lifetime constraint
 
-The native `animation_manager` stores CTHG sprite sheets in `std::vector<sprite_sheet> custom_sheets`, while loaded animation elements retain pointers to those sheets. Consequently, the address of each stored sheet must remain stable for as long as animation elements refer to it.
+The committed engine snapshot stores CTHG sprite sheets in `std::deque<sprite_sheet> custom_sheets`, while loaded animation elements retain pointers to those sheets. A deque preserves references/pointers to existing elements when additional sheets are appended, so multiple CTHG files can be loaded in sequence without the vector-reallocation hazard described in earlier notes.
 
-The user's local engine change to construct the sheet in `custom_sheets` before passing its address to `load_elements()` addresses the temporary-stack-object lifetime problem in the upstream implementation. There is a second consideration for a standalone pack that loads several CTHG files: later vector growth can reallocate the vector and invalidate pointers to earlier sheets. The implementation must therefore either reserve sufficient capacity before loading all CTHG files, use a container/ownership scheme with stable object addresses, or deliberately bundle all replacement animations into one CTHG file. The current resource repository's `file_mapping.txt` lists one CTHG file, so the single-file approach is already compatible with the present layout; it should be retained or the native storage changed before splitting the animation set across multiple CTHG files.
+The loader constructs each sheet in `custom_sheets` before passing its address to `load_elements()`. This avoids the temporary-stack-object lifetime problem. Keep this stable-address ownership model if the container implementation is changed later.
 
 
 ### Existing repository pipeline compatibility
