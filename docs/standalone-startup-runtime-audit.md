@@ -98,3 +98,16 @@ Do not change the default legacy profile while introducing this mode. Preserve c
 - The committed source snapshot's exact relationship to the user's local commit `e659ffe92ae0307f80fa3d32892d0f9daf75cacf` has not been independently proven by Git metadata. The user-provided local output remains authoritative for local uncommitted changes.
 - The demo runtime trace is not a full-game trace. It does not establish that assets absent from that session are unused.
 - The standalone resource manifest and full asset inventory are not complete yet.
+
+
+## 8. Additional UI and new-game dependencies found in Lua
+
+- `UI:UI(app, minimal)` uses the built-in CorsixTH font only for the minimal UI. Normal UI loads original `QData/Pref01V.pal` and `QData/Font00V`.
+- `UI:setMenuBackground()` loads CorsixTH-owned `Bitmap/mainmenu480/720/1080` raw bitmap assets. These are already separate from Theme Hospital resources and can remain as a temporary bootstrap/menu theme or be replaced later.
+- `World:newFloatingDollarSign()` loads original `Data/Money01V` sprite sheet. This is a gameplay asset dependency, not just a menu dependency.
+- `Strings:init()` enumerates CorsixTH's own `Lua/languages` folder; language Lua files are application resources. `LoadStrings()` then loads original binary language string data through `App:readDataFile(filename)`. Standalone needs replacement string tables or a defined new string format; language Lua files alone are not sufficient.
+- `App:initLanguage()` derives the selected speech archive from the language data and calls `Audio:initSpeech()`. The sound archive dependency is therefore selected by the language configuration, with fallback to `Sound-0.dat` in the legacy profile.
+- `UINewGame` currently checks for `Levels/Easy01.SAM` and `Levels/Hard01.SAM` to decide which difficulty choices to show. Starting a new game calls `loadLevel(1, difficulty, ...)`, which enters the original Theme Hospital campaign path. On success it assigns `TH.campaign` as campaign progression. A standalone profile needs to provide its own default campaign/level entry and avoid these original SAM probes and the numeric original-campaign route.
+- The custom-campaign browser is already capable of discovering campaign descriptors from the engine campaign directory and user campaign directory. This is a viable basis for standalone campaign discovery, but the default New Game action is still hard-wired to the original campaign.
+
+These callsites expand the replacement inventory beyond world sprites: UI font/palette, money graphics, binary language strings, speech archive selection, difficulty discovery, and the default campaign launch path must all be addressed.
