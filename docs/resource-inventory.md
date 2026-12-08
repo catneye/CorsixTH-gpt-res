@@ -612,3 +612,6 @@ These findings are additive to the inventory above and do not imply that the ful
 
 
 The standalone animation implementation deliberately differs from the legacy runtime inventory: it skips VSPR-0.DAT/.TAB and the four original ANI tables, loading a CTHG-only animation manager instead. The pack's first CTHG file reserves legacy animation IDs 0–5191 with transparent placeholders; subsequent named CTHG files append new animations. This does not change the legacy Theme Hospital profile. See standalone-resource-architecture.md and standalone-startup-runtime-audit.md for the implementation details.
+
+
+The map editor's built-in VBlk preset contract is broken out in [map-block-art-inventory.md](map-block-art-inventory.md): 114 active sprite indices (plus three commented-out candidates), highest active index 210. Preserve indices 0–210 in the first replacement sheet so the editor's terrain, roads, walls, door frames, hedges, foliage, ponds, and helipad presets continue to work.
