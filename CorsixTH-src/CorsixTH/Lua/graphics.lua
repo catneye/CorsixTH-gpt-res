@@ -590,7 +590,12 @@ function Graphics:loadLanguageFont(name, sprite_table, font_options, y_sep, ttf_
       self.app.standalone_font_mode == "builtin" then
     self:loadBuiltinFont()
     local options = {}
-    if type(font_options) == "table" then
+    if font_options == nil or type(font_options) == "number" then
+      options.x_sep = font_options
+      options.y_sep = y_sep
+      options.ttf_color = ttf_color
+      options.force_bitmap = force_bitmap
+    else
       for key, value in pairs(font_options) do
         options[key] = value
       end
