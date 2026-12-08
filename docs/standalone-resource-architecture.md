@@ -12,9 +12,11 @@ CorsixTH-owned UI assets and the compiled-in bootstrap font are a separate resou
 
 The current `Graphics:loadAnimations()` flow first loads the original sprite sheet (`VSPR-0.DAT`) and the four original animation tables (`VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, `VELE-1.ANI`). It then calls `loadCustom()` for CTHG files listed by `file_mapping.txt`.
 
-That mechanism is append-only. It adds custom animation records to an already-created animation set; it does not replace the original sprite sheet and animation tables or eliminate their dependency. A standalone art profile therefore needs a separate graphics-loading path or a deliberate extension of the animation loader that can construct the complete animation set from replacement data.
+The CTHG loader has an important capability: each CTHG file contains its own sprite count, sprite pixel data, animation frames, and named animation groups. The native `animation_manager::load_custom_animations()` constructs a new `sprite_sheet` for the CTHG sprites and appends the associated records. Its data structures begin with zero counts in a newly created `TH.anims()`, so the loader does not inherently require the original animation tables to have been loaded first. The Lua binding exposes `setCanvas()` and `loadCustom()`, allowing a standalone path to create an animation manager, set its canvas, and load only CTHG files.
 
-The same applies to the map: floor, wall, and decorator IDs are consumed by the native map renderer through a configured sprite sheet. Replacing only the source image files without maintaining the sprite/table/ID relationships will not produce a valid game.
+This means the animation subsystem may be made independent of `VSPR-0.DAT` and the four original `.ANI` tables without inventing a new native animation format. The existing `Graphics:loadAnimations()` function still unconditionally loads the original files, so a separate standalone branch is required. More importantly, all gameplay references to original numeric animation IDs must be migrated to IDs/groups provided by the replacement CTHG set. Named CTHG groups can be retrieved through the existing `getAnimations(tile_size, name)` binding. The CTHG route is therefore technically promising, but it does not automatically remap the many original numeric IDs used throughout Lua.
+
+The static map has a separate requirement. The native map renderer draws floor, north-wall, west-wall, and UI tile layers from one configured sprite sheet. The ordinary `TH.sheet():load()` interface reads the legacy TAB/DAT sprite-table/chunk format. A replacement static map sheet can potentially be generated in that format, but the palette, sprite indexes, tile IDs, and map data must all agree. Alternatively, the engine would need a new loader for another replacement sheet format.
 
 ## 3. Recommended first implementation: directory-based resource package
 
@@ -110,7 +112,7 @@ The standalone graphics profile must define the full relationship between:
 - cursors and UI screen assets;
 - font assets and charset mappings.
 
-CTHG can remain a supported extension format, but the standalone path must not depend on loading original animation tables first. One possible staged route is to define a complete replacement base atlas/table set and use CTHG only for additional animations; another is to add a new native-readable package format. The final choice depends on the exact capabilities of the existing native animation APIs and should be made after a focused audit of those APIs.
+CTHG can remain a supported extension format, but the standalone path must not depend on loading original animation tables first. One possible staged route is to define a complete replacement base atlas/table set and use CTHG only for additional animations; another is to add a new native-readable package format. The CTHG-only animation route is now supported by the inspected native API and should be prototyped before considering a new animation format. The remaining decision concerns the static sprite/map sheets, not the animation format.
 
 Numeric IDs embedded in Lua are a migration risk: a file-complete resource package can still render the wrong sprite if the replacement tables do not preserve or deliberately remap those IDs. Build a separate ID cross-reference as graphics replacement proceeds.
 
@@ -164,3 +166,16 @@ These require source-level or runtime verification before implementation decisio
 - whether any local engine changes add resource readers absent from upstream;
 - runtime use, if any, of `P_COMP.LEX`, `S_COMP.LEX`, and `GHOST66.DAT`;
 - movie decoder behavior when files come from a package provider rather than a physical file.
+
+
+### Native animation API follow-up
+
+The inspected upstream implementation provides these concrete facts:
+- `TH.anims()` constructs an empty `animation_manager`.
+- `setSheet()` attaches the legacy sheet used by the original animation table loader; CTHG loading creates its own sheet(s).
+- `load()` calls `animation_manager::load_from_th_file()`, which explicitly rejects loading if any animation/frame/list/element records already exist. It is the legacy base-table loader, not a general append operation.
+- `loadCustom()` calls `animation_manager::load_custom_animations()`. The CTHG reader allocates a private sprite sheet, reads each `SP` sprite block into it, reads `FR` frame blocks, and registers `CA` named animation groups.
+- A fresh manager has zero record counts, so the CTHG loader's append offsets begin at zero. No original `.ANI` data is structurally required by this loader.
+- The standalone path must set the canvas before loading CTHG, as the CTHG sprite sheet allocates its sprite storage against that render target.
+
+This is source-level validation of the loader design, not yet a running-game proof. It must still be tested with a minimal CTHG-only manager, then with the game's Lua animation tables converted away from original numeric IDs.
