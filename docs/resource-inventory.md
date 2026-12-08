@@ -308,4 +308,12 @@ This closes the static audit of the main file-loading paths in the inspected ups
 2. Run a full game session with a filesystem trace and visit each optional UI screen, because lazy-loaded resources are only requested when their feature is opened.
 3. If the goal includes replacing every visual element, inspect hard-coded numeric animation/sprite IDs and wall/tile IDs as well as file dependencies; those IDs define semantic content but do not introduce additional external files.
 
+### Confirmed native-code findings
+
+- `CorsixTH/Src/iso_fs.cpp`: identifies a Theme Hospital ISO data directory by searching for `VBLK-0.TAB`. A new resource package should not use the legacy ISO detection path; the engine should accept its own package root/provider explicitly.
+- `CorsixTH/Src/bootstrap.cpp` / `th_lua.cpp`: embeds and exposes the CorsixTH bootstrap font; this is not an original game dependency.
+- `CorsixTH/Src/th_sound.cpp`: decodes entries from the sound archive passed in from Lua; no additional fixed archive filename is embedded in this C++ layer.
+- `CorsixTH/Src/persist_lua.cpp`: direct file access is for save/persistence files, not game resources.
+- The C++ source search for `fopen`, `ifstream`, `SDL_RWFromFile`, `IMG_Load` and `Mix_Load` found no additional fixed Theme Hospital image or audio filename. Tools and asset-build utilities do use direct file access, but those are not game runtime dependencies.
+
 The static inventory itself is ready to guide the design of the replacement/overlay loader. Runtime tracing is a validation pass, not a reason to postpone the next architectural step.
