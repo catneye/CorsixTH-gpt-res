@@ -200,3 +200,13 @@ This means the existing native sheet API can load replacement art without Theme 
 The native `animation_manager` stores CTHG sprite sheets in `std::vector<sprite_sheet> custom_sheets`, while loaded animation elements retain pointers to those sheets. Consequently, the address of each stored sheet must remain stable for as long as animation elements refer to it.
 
 The user's local engine change to construct the sheet in `custom_sheets` before passing its address to `load_elements()` addresses the temporary-stack-object lifetime problem in the upstream implementation. There is a second consideration for a standalone pack that loads several CTHG files: later vector growth can reallocate the vector and invalidate pointers to earlier sheets. The implementation must therefore either reserve sufficient capacity before loading all CTHG files, use a container/ownership scheme with stable object addresses, or deliberately bundle all replacement animations into one CTHG file. The current resource repository's `file_mapping.txt` lists one CTHG file, so the single-file approach is already compatible with the present layout; it should be retained or the native storage changed before splitting the animation set across multiple CTHG files.
+
+
+### Existing repository pipeline compatibility
+
+The current resource branch already follows the safer single-file arrangement for Handyman animations:
+- `resources/build-handyman-animations.py` generates one combined `resources/custom-graphics/build/handyman.cthg`;
+- `resources/custom-graphics/file_mapping.txt` currently lists only that one CTHG file;
+- the builder writes CTHG `SP` blocks with RGBA sprite data, `FR` frame blocks, and `CA` named groups.
+
+Thus the current Handyman CTHG pipeline is a useful prototype for the standalone animation profile and avoids multiple custom-sheet allocations in one animation-manager load. The generated CTHG file is a build artifact and is not present in the GitHub tree; the script and its source SVGs are the tracked inputs. The build script's configured frame/animation set should be treated as the current source of truth, not older runtime log counts.
