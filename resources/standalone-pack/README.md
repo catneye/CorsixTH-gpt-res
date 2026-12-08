@@ -22,8 +22,11 @@ The standalone manifest must declare:
 
     format_version=1
     charset=cp437
+    font_mode=builtin
     legacy_animation_count=5192
     default_campaign=Campaigns/default.campaign
+
+With font_mode=builtin, standalone UI text uses CorsixTH's embedded CP437 font; no QData/Font*.DAT/.TAB files are needed. Set font_mode=bitmap to use replacement bitmap fonts instead (all runtime QData font pairs then become required).
 
 The pack is intentionally incomplete until the static graphics, palettes,
 language strings, maps, and campaign are authored. Do not configure this
