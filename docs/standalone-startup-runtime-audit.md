@@ -1,0 +1,100 @@
+# Standalone startup and runtime resource audit (2026-12-08)
+
+Repository snapshot: `catneye/CorsixTH-gpt-res`, branch `handyman-full-sprite-set`, engine source under `CorsixTH-src/`.
+
+This audit uses the source files currently committed in that branch. It does not claim that the user's local working tree is clean or byte-identical; local uncommitted changes remain outside the repository snapshot unless separately committed.
+
+## 1. Critical startup gate: original Theme Hospital installation is mandatory
+
+In `CorsixTH-src/CorsixTH/Lua/app.lua`, `App:init()` calls `checkInstallFolder()` before constructing the graphics system. The return value determines `gfx_set`:
+
+- valid original install: `demo` or `full`
+- no valid original install: `base`
+
+When no valid install exists, startup deliberately loads only the base UI, displays the Theme Hospital directory browser, and returns before loading the game systems. In particular, the following are inside the `if good_install_folder then` branch:
+
+- `Graphics:loadAnimations("Data", "V")`
+- `AnimationManager`
+- ModLoader
+- walls, entities, objects, machines, rooms, humanoid actions, diseases, diagnosis
+- World and GameUI
+
+Therefore, adding replacement graphics to the existing custom graphics folder cannot by itself make CorsixTH standalone. A separate standalone resource mode must satisfy the startup gate and proceed through normal gameplay initialization without claiming that an original Theme Hospital install exists.
+
+## 2. Original install validation requirements
+
+`App:checkInstallFolder()` currently:
+
+1. Creates `FileSystem` and sets its root to `config.theme_hospital_install`, or searches conventional locations for a Theme Hospital directory.
+2. Requires these three files:
+   - `Data/VBlk-0.tab`
+   - `Levels/Level.L1`
+   - `QData/SPointer.dat`
+3. Detects demo data by reading `DataM/Demo.dat`.
+4. Runs optional file-size/corruption checks on selected movie/map/button files.
+5. Reads `QData/Font00V.dat` and uses its CRC32 to choose `mik` versus `cp437` charset.
+
+A standalone mode needs its own resource validation and font/charset policy. It must not route through the original-install directory chooser or infer demo/full status from Theme Hospital files. The size checks are validation only, but the three-file gate and Font00V CRC are hard startup dependencies today.
+
+## 3. Graphics startup has two distinct layers
+
+`Graphics:Graphics()` always loads CorsixTH's own Bitmap palettes first. It then loads original Theme Hospital palettes according to `gfx_set`. For `full`, this includes additional QData palettes.
+
+When `use_new_graphics` is enabled, it reads `file_mapping.txt` from `new_graphics_folder` (or the engine's default Graphics folder). This mapping is an additional custom-animation list.
+
+`Graphics:loadAnimations(dir, prefix)` currently always:
+1. loads `VSPR-0.DAT/.TAB`;
+2. loads `VSTART-1.ANI`, `VFRA-1.ANI`, `VLIST-1.ANI`, `VELE-1.ANI`;
+3. appends custom CTHG resources from the mapping.
+
+Thus CTHG is not yet a standalone replacement for the base animation system. Standalone animation loading needs a separate path that creates an animation manager without the original sheet/ANI tables and ensures all animation IDs referenced by Lua definitions are supplied/remapped.
+
+## 4. Resource access surfaces that a standalone pack must cover
+
+### Central FileSystem / App readers
+- `App:readDataFile()` dispatches `Bitmap` to `readBitmapDataFile()`, `Levels` to `readMapDataFile()`, and other paths to `self.fs:readContents()`; RNC decompression is applied where appropriate.
+- `App:readBitmapDataFile()` reads directly from `getBitmapDir()` with `io.open`, bypassing `self.fs`.
+- `App:readMapDataFile()` reads full paths directly with `io.open`, otherwise reads relative to `Levels` through `self.fs`.
+- `FileSystem` provides `listFiles`, `readContents`, `fileExists`, `fileSize`, and `fileUri`; it can read a physical directory or ISO provider. It does not currently implement a layered replacement/overlay filesystem.
+
+### Direct filesystem consumers
+- `Graphics:loadFontFile()` uses `lfs.attributes` and `io.open` for external TTF fonts.
+- Custom animation files in `Graphics:loadAnimations()` are opened with `io.open` using paths under `new_graphics_folder`.
+- `App:loadLuaFolder()` enumerates the engine's Lua source directory with `lfs.dir`; this is code discovery, not game data.
+- Campaign and level descriptors use `loadfile_envcall` / `io.open` and search campaign/level directories through `App:_checkOrFind()`.
+- Movie discovery enumerates `Anims` and `Intro` through `self.app.fs:listFiles()`, then passes file URIs to the native movie player.
+- Audio music discovery enumerates `Sound/Midi` through `self.app.fs:listFiles()`, unless the user configured an external music directory.
+- Speech/SFX archive loading reads `Sound/Data/Sound-<n>.dat` directly through `self.app.fs:readContents()`, not `App:readDataFile()`.
+
+### Native code
+The fixed native filename found by the audited source search is `VBLK-0.TAB` in `iso_fs.cpp`, used as the signature marker for recognizing a Theme Hospital ISO directory. This is format detection, not a separate runtime resource load. The native sound and animation decoders consume byte buffers passed from Lua; the filename selection is performed in Lua.
+
+## 5. Maps and campaigns
+
+The original campaign path uses Theme Hospital binary map files and difficulty data:
+- `Levels/Level.L1` ... `Level.L12` (map data)
+- `EASY00.SAM` / `FULL00.SAM` / `HARD00.SAM`
+- corresponding difficulty-level `EASY01.SAM` ... `EASY12.SAM`, etc.
+- CorsixTH compatibility overlays `Levels/original05.level`, `original07.level`, `original08.level`, `original11.level`, `original12.level`.
+
+Custom campaigns use `.campaign`, `.level`, and map files. A complete standalone distribution can use a wholly custom campaign and maps, but must also ensure the initial menu and any default/new-game path do not force the original campaign route.
+
+## 6. Implementation consequence / recommended order
+
+The next engine implementation should be an explicit standalone resource profile, not a blanket change to existing legacy behavior:
+
+1. Add an explicit standalone resource root/profile and a separate validation path.
+2. Let startup continue into gameplay initialization in standalone mode without setting `using_demo_files`.
+3. Give `Graphics` a standalone branch that does not eagerly load Theme Hospital palettes, sheets, or ANI tables.
+4. Define the replacement resource manifest (static sheets, palettes, animation data, fonts, UI assets, maps, audio, movies).
+5. Route ordinary data, Bitmap data, maps, direct audio archive reads, and movie enumeration/URIs through a consistent resource abstraction; keep user save/config/log directories outside it.
+6. Supply a custom default campaign/map set and migrate sprite/tile IDs with the replacement assets.
+7. Test startup first without Theme Hospital data, then menu, new game, gameplay, save/load, audio, and movie paths.
+
+Do not change the default legacy profile while introducing this mode. Preserve compatibility with existing Theme Hospital installations and mods.
+
+## 7. Known limitations
+
+- The committed source snapshot's exact relationship to the user's local commit `e659ffe92ae0307f80fa3d32892d0f9daf75cacf` has not been independently proven by Git metadata. The user-provided local output remains authoritative for local uncommitted changes.
+- The demo runtime trace is not a full-game trace. It does not establish that assets absent from that session are unused.
+- The standalone resource manifest and full asset inventory are not complete yet.
