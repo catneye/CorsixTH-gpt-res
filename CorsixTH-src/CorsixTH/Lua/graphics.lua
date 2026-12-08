@@ -787,27 +787,55 @@ function Graphics:loadAnimations(dir, prefix)
     return data
   end
 
-  local sheet = self:loadSpriteTable(dir, prefix .. "Spr-0")
   local anims = TH.anims()
-  anims:setSheet(sheet)
-  if not anims:load(
-  self.app:readDataFile(dir, prefix .. "Start-1.ani"),
-  self.app:readDataFile(dir, prefix .. "Fra-1.ani"),
-  self.app:readDataFile(dir, prefix .. "List-1.ani"),
-  self.app:readDataFile(dir, prefix .. "Ele-1.ani"))
-  then
-    error("Cannot load original animations " .. prefix)
+  if self.app.using_standalone_resources then
+    -- Standalone packs load a complete CTHG animation index. The first
+    -- mapped file reserves the legacy numeric animation ID range.
+    anims:setCanvas(self.target)
+    if not self.custom_graphics_folder or not self.custom_graphics.file_mapping then
+      error("Standalone resource pack is missing Graphics/file_mapping.txt")
+    end
+  else
+    local sheet = self:loadSpriteTable(dir, prefix .. "Spr-0")
+    anims:setSheet(sheet)
+    if not anims:load(
+    self.app:readDataFile(dir, prefix .. "Start-1.ani"),
+    self.app:readDataFile(dir, prefix .. "Fra-1.ani"),
+    self.app:readDataFile(dir, prefix .. "List-1.ani"),
+    self.app:readDataFile(dir, prefix .. "Ele-1.ani"))
+    then
+      error("Cannot load original animations " .. prefix)
+    end
   end
 
   if self.custom_graphics_folder and self.custom_graphics.file_mapping then
-    for _, fname in pairs(self.custom_graphics.file_mapping) do
+    -- Mapping order is significant: standalone CTHG files allocate animation
+    -- IDs in load order, so the legacy index file must be first.
+    for _, fname in ipairs(self.custom_graphics.file_mapping) do
       anims:setCanvas(self.target)
       local data, err = loadCustomAnims(self.custom_graphics_folder .. fname)
       if not data then
-        print("Error when loading custom animations:\n" .. err)
+        if self.app.using_standalone_resources then
+          error("Cannot load standalone custom animations " .. fname .. ": " .. tostring(err))
+        else
+          print("Error when loading custom animations:\n" .. tostring(err))
+        end
       elseif not anims:loadCustom(data) then
-        print("Warning: custom animations loading failed")
+        if self.app.using_standalone_resources then
+          error("Standalone custom animation resource is invalid: " .. fname)
+        else
+          print("Warning: custom animations loading failed")
+        end
       end
+    end
+  end
+
+  if self.app.using_standalone_resources then
+    local last_legacy_name = ("gpt_legacy_%05d"):format(
+        self.app.standalone_legacy_animation_count - 1)
+    local last_legacy_id = anims:getAnimations(32, last_legacy_name)
+    if last_legacy_id ~= self.app.standalone_legacy_animation_count - 1 then
+      error("Standalone animation index does not provide the declared legacy animation ID range")
     end
   end
 
