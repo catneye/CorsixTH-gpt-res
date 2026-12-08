@@ -145,32 +145,29 @@ S[39] = {
   "..",
 }
 
--- Twelve placeholder level introductions.
+-- Twelve placeholder level introductions. A dot starts each section;
+-- the final section is followed directly by the ".." terminator.
 S[54] = { [1] = "" }
 local intro_index = 2
-S[54][intro_index] = "."
-intro_index = intro_index + 1
 for level = 1, 12 do
-  S[54][intro_index] = ("Welcome to hospital level %02d. Build, diagnose and treat."):format(level)
-  intro_index = intro_index + 1
   S[54][intro_index] = "."
+  intro_index = intro_index + 1
+  S[54][intro_index] = ("Welcome to hospital level %02d. Build, diagnose and treat."):format(level)
   intro_index = intro_index + 1
 end
 S[54][intro_index] = ".."
 
--- The room description parser expects 25 sections starting at index 14.
--- Replace the generic 256-entry placeholder section with the exact structure.
+-- The room description parser expects one dot per room, followed by its
+-- description; it must not receive an extra dot after the final room.
 S[57] = {}
 for i = 1, 13 do
   S[57][i] = ("Room text placeholder %02d"):format(i)
 end
 local room_index = 14
-S[57][room_index] = "."
-room_index = room_index + 1
 for room = 1, 25 do
-  S[57][room_index] = "A room in the hospital. Place suitable equipment and staff here."
-  room_index = room_index + 1
   S[57][room_index] = "."
+  room_index = room_index + 1
+  S[57][room_index] = "A room in the hospital. Place suitable equipment and staff here."
   room_index = room_index + 1
 end
 S[57][room_index] = ".."
