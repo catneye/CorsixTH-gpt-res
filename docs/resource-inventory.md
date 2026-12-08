@@ -424,3 +424,79 @@ These are not Theme Hospital replacement assets:
 5. Does not exercise full-game-only screens, all room/machine/staff animations, all languages/audio archives, campaign progression, awards, bank/research/policy dialogs, level transitions, or optional FFmpeg playback. Absence of those resources from this trace is not evidence that they are unnecessary.
 
 The next trace pass should use a full-game data set and deliberately visit the remaining optional screens and gameplay situations. The current trace is sufficient to start designing the provider and migration work, but not to close the inventory.
+
+
+## 14. Loader-callsite cross-check and local-build discrepancies
+
+A second pass enumerated the literal loadRaw, loadSpriteTable, loadFontAndSpriteTable, loadGhost, loadMainCursor, and palette-loading call sites in the inspected upstream Lua tree (snapshot commit aad3bb08b2e840c3a63cb974836b0483f0103db5). This pass was used to check whether the resource families in sections 2–3 omit any active loader inputs.
+
+### 14.1 Active raw bitmap families
+
+The active Graphics:loadRaw call sites resolve to these original QData raw images:
+
+- LOAD01V.DAT — loading screen.
+- FACE01V.DAT — staff portrait parts (65 × 1350).
+- FAX01V.DAT — fax screen.
+- BANK01V.DAT, STAT01V.DAT — bank and bank-statistics screens.
+- RES01V.DAT — research screen.
+- TOWN01V.DAT — town map.
+- AWARD01V.DAT, AWARD02V.DAT — annual report / awards.
+- POL01V.DAT — hospital policy.
+- GRAPH01V.DAT — graphs.
+- REP01V.DAT — progress report.
+- DRUGN01V.DAT — drug casebook.
+- STAFF01V.DAT — staff management.
+
+FAME01V appears only in a commented-out call in the inspected annual-report module; it is not an active loadRaw dependency in that snapshot. The raw-image call-site sweep agrees with the resource families already listed in section 2.3.
+
+### 14.2 Active sprite-sheet families
+
+The active game Lua call sites resolve to the following families; duplicate calls caused by savegame reload paths are not repeated here.
+
+**Original Data sheets**
+- VSPR-0 — base animation sprite sheet.
+- VBLK-0 — map tile/block sheet.
+- MPOINTER — primary cursor set.
+- MONEY01V — floating banknotes.
+- PANEL02V — bottom panel and adviser/message panels.
+- PULLDV — menus and information panels (different code casing normalises to the same file).
+- WATCH01V — in-game watch.
+
+**Original QData sheets**
+- Cursor: SPOINTER.
+- Dialogs: REQ01V, REQ02V, REQ03V, REQ04V, REQ05V, REQ06V, REQ09V, REQ10V, REQ11V, REQ12V, REQ13V.
+- Fullscreen / specialist UI: FAX02V, LETTR02V, BANK02V, DRUGN02V, GRAPH02V, REP02V, RES02V, TOWN02V, POL02V, STAFF02V, AWARD03V.
+- Bitmap font sheets are the families enumerated in section 2.2; active call sites include the standard UI fonts and specialist fonts for bank, drug casebook, graphs, progress report, research, policy, town map and annual report.
+
+**CorsixTH-owned Bitmap sheets**
+- aux_ui — build-room close button, map-cell outline, debug overlays and fullscreen borders.
+- tree_ctrl — directory/tree controls.
+
+The active call-site sweep found no additional original sprite-sheet family missing from sections 2.1–2.2. It does not enumerate every sprite index used inside those sheets; numeric sprite IDs and animation IDs remain a separate migration inventory.
+
+### 14.3 Palette and font loading implications
+
+The active Graphics:_loadPalettes source list agrees with section 2.4: the base set always loads CorsixTH Bitmap palettes; demo/full profiles load the shared original palettes; the full profile additionally loads the bank, drug, graph, policy, report, research, staff, statistics, title and town palettes. These are eager reads even when their corresponding screen is never opened.
+
+The runtime trace also shows the user's installed CorsixTHUnicode.ttf being opened from the CorsixTH application share directory. This is separate from the bitmap font sheets and from the compiled-in bootstrap font. Graphics:loadFontFile() selects a Unicode TTF from the configured path, compile-time path, or named font files beside the application. A standalone package that promises Unicode typography must therefore provide a redistributable TTF or declare the font as an external dependency; it must not assume the bootstrap bitmap font covers all languages.
+
+### 14.4 Confirmed local-build Bitmap resources not explained by inspected upstream source
+
+The 2026-12-08 runtime trace contains these additional CorsixTH-owned paths:
+
+- Bitmap/mainmenu1080.pal
+- Bitmap/mainmenu480.pal
+- Bitmap/mainmenu720.pal
+- Bitmap/mainmenu720.dat
+
+They are confirmed reads by the user's local build: the trace records App:readDataFile, App:readBitmapDataFile, and the corresponding physical io.open calls. They are not original Theme Hospital assets.
+
+However, these four names do not occur in the inspected upstream snapshot's Lua loader call sites or tracked CorsixTH/Bitmap tree. That snapshot uses dynamically enumerated mainmenu_<option>_<width>_<height>.png files for menu backgrounds. The user's local engine also uses a different filesystem-require spelling (corsixth.require) from the inspected upstream snapshot (cth_require), so the two source trees must not be treated as identical.
+
+**Classification:** confirmed local CorsixTH Bitmap dependencies; exact loading call site and whether all four files are required remain unresolved until the local engine source is inspected. Keep these resources in the replacement checklist. Do not remove them based on the upstream PNG implementation.
+
+### 14.5 Result and remaining boundary
+
+The literal upstream loader-callsite sweep supports the resource-family coverage in sections 2–3 and adds an explicit Unicode TTF dependency. It also exposed the four local-build menu bitmap resources that the public upstream source audit cannot explain.
+
+The remaining critical source-level boundary is now the exact local engine revision: its additional menu bitmap loading path, any other local-only resource loaders, and its exact native/Lua changes must be checked before declaring the inventory complete for the user's build. The next local-source check should inspect the implementation that loads mainmenu720.dat and its palette family, then compare the local graphics.lua, ui.lua, app.lua, audio.lua, map.lua, and movie_player.lua against the upstream snapshot.
