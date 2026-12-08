@@ -1521,8 +1521,13 @@ end
 
 function App:checkInstallFolder()
   self.fs = FileSystem()
+  self.using_demo_files = false
   self.using_standalone_resources = false
+  self.standalone_resources_root = nil
   self.standalone_default_campaign = nil
+  self.standalone_campaign_dir = nil
+  self.standalone_level_dir = nil
+  self.standalone_graphics_folder = nil
   self.standalone_legacy_animation_count = nil
 
   if self.config.standalone_resources and self.config.standalone_resources ~= "" then
