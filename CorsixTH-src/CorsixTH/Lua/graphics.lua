@@ -891,7 +891,7 @@ end
 function Graphics:loadSpriteTable(dir, name, complex, palette)
   if self.app.using_standalone_resources and
       self.app.standalone_font_mode == "builtin" and dir == "QData" and
-      name:match("^Font%d+V$") then
+      name:lower():match("^font%d+v$") then
     self:loadBuiltinFont()
     return self.builtin_font_sheet
   end
