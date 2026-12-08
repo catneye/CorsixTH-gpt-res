@@ -1449,6 +1449,12 @@ function App:checkStandaloneResourceFolder(path)
   if font_mode == "builtin" and manifest.charset ~= "cp437" then
     return false, { "The built-in CorsixTH font requires charset=cp437." }
   end
+
+  local strings_mode = manifest.strings_mode or "lua"
+  if strings_mode ~= "lua" and strings_mode ~= "legacy" then
+    return false, { "Standalone resource manifest strings_mode must be lua or legacy." }
+  end
+
   if not manifest.default_campaign or manifest.default_campaign == "" then
     return false, { "Standalone resource manifest must define default_campaign." }
   end
@@ -1493,6 +1499,12 @@ function App:checkStandaloneResourceFolder(path)
     "Graphics/build/legacy-animation-index.cthg",
     "Graphics/build/handyman.cthg",
   }
+  if strings_mode == "lua" then
+    required_files[#required_files + 1] = "Lua/standalone_strings.lua"
+  else
+    required_files[#required_files + 1] = "Data/Lang-0.dat"
+  end
+
   local qdata_sheets = {
     "Award03V", "Bank02V", "DrugN02V", "Fax02V", "Graph02V",
     "Lettr02V", "Pol02V", "Rep02V", "Res02V", "Staff02V", "Town02V",
@@ -1556,6 +1568,9 @@ function App:checkStandaloneResourceFolder(path)
   self.standalone_graphics_folder = root .. pathsep .. "Graphics" .. pathsep
   self.standalone_legacy_animation_count = legacy_animation_count
   self.standalone_font_mode = font_mode
+  self.standalone_strings_mode = strings_mode
+  self.standalone_strings_file = root .. pathsep .. "Lua" ..
+      pathsep .. "standalone_strings.lua"
 
   print("Notice: Using standalone CorsixTH resource pack at " .. root)
   return true, nil, manifest.charset
@@ -1572,6 +1587,8 @@ function App:checkInstallFolder()
   self.standalone_graphics_folder = nil
   self.standalone_legacy_animation_count = nil
   self.standalone_font_mode = nil
+  self.standalone_strings_mode = nil
+  self.standalone_strings_file = nil
 
   if self.config.standalone_resources and self.config.standalone_resources ~= "" then
     return self:checkStandaloneResourceFolder(self.config.standalone_resources)
