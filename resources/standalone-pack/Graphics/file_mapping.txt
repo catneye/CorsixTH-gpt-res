@@ -1,0 +1,6 @@
+-- Standalone CTHG resources. Load order is significant:
+-- first reserve all legacy numeric animation IDs, then append new named groups.
+file_mapping = {
+  "build/legacy-animation-index.cthg",
+  "build/handyman.cthg",
+}
