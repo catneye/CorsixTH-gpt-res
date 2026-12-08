@@ -41,10 +41,10 @@ Insert the following block immediately after `cth_require("filesystem")` as desc
     local function trace(operation, path, extra)
       trace_file:write(
         os.date("!%Y-%m-%dT%H:%M:%SZ"),
-        "\\t", operation,
-        "\\t", tostring(path or ""),
-        extra and ("\\t" .. tostring(extra)) or "",
-        "\\n"
+        "\t", operation,
+        "\t", tostring(path or ""),
+        extra and ("\t" .. tostring(extra)) or "",
+        "\n"
       )
       trace_file:flush()
     end
@@ -57,7 +57,11 @@ Insert the following block immediately after `cth_require("filesystem")` as desc
       end
       class_table[method_name] = function(self, ...)
         local args = {...}
-        trace(method_name, args[path_arg or 1])
+        local resource_path = args[path_arg or 1]
+        if args[2] ~= nil then
+          resource_path = tostring(resource_path) .. "/" .. tostring(args[2])
+        end
+        trace(method_name, resource_path)
         return original(self, ...)
       end
     end
