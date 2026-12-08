@@ -165,6 +165,7 @@ local function new_config_defaults()
     midi_port = nil,
     midi_sysex_master_volume = false,
     theme_hospital_install = [[X:\ThemeHospital\hospital]],
+    standalone_resources = nil,
     debug = false,
     track_fps = false,
     zoom_speed = 80,
@@ -544,6 +545,13 @@ param(config_values, 'autosave_frequency') .. '\n'
 -- preferred.
 --]=] .. '\n' ..
 param(config_values, 'theme_hospital_install', '[[X:\\ThemeHospital]]') .. [=[
+
+-------------------------------------------------------------------------------
+-- Standalone resource pack folder. Leave unset to use the original Theme Hospital install.
+-- The folder must contain corsixth-standalone.txt and the resource directories.
+-- The manifest defines format_version, charset, and default_campaign.
+--]=] .. '\n' ..
+param(config_values, 'standalone_resources') .. [=[
 
 -------------------------------------------------------------------------------
 -- Font file setting. Can be changed from main game menu
