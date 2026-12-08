@@ -362,6 +362,15 @@ def main() -> None:
             spec_entries.append(f"    [{sprite_id}] = false,")
             continue
         image = make_sprite(sprite_id, row)
+        # CorsixTH map coordinates project one tile to a 64x32 diamond:
+        # (x + 1, y) shifts by (32, 16), while (x, y + 1) shifts by
+        # (-32, 16). The drawing helpers above use a compact 32x16 canvas;
+        # upscale with nearest-neighbour so the generated footprint matches
+        # the engine's map geometry without changing the placeholder design.
+        image = image.resize(
+            (image.width * 2, image.height * 2),
+            Image.Resampling.NEAREST,
+        )
         filename = f"tile_{sprite_id:03d}.bmp"
         image.save(SOURCE_DIR / filename, format="BMP")
         spec_entries.append(f'    [{sprite_id}] = "{filename}",')
