@@ -609,3 +609,6 @@ Additional source callsites verified in the committed engine snapshot:
 - The custom-campaign browser already scans the engine and user campaign directories and can serve as the basis for standalone campaign discovery.
 
 These findings are additive to the inventory above and do not imply that the full runtime asset set has been exhausted.
+
+
+The standalone animation implementation deliberately differs from the legacy runtime inventory: it skips VSPR-0.DAT/.TAB and the four original ANI tables, loading a CTHG-only animation manager instead. The pack's first CTHG file reserves legacy animation IDs 0–5191 with transparent placeholders; subsequent named CTHG files append new animations. This does not change the legacy Theme Hospital profile. See standalone-resource-architecture.md and standalone-startup-runtime-audit.md for the implementation details.
