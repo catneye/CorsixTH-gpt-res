@@ -1414,8 +1414,71 @@ function App:isThemeHospitalPath(path)
   end
 end
 
+function App:checkStandaloneResourceFolder(path)
+  local status, err = self.fs:setRoot(path)
+  if not status then
+    return false, { "Invalid standalone resource folder: " .. tostring(err) }
+  end
+
+  local manifest_data, manifest_err = self.fs:readContents("corsixth-standalone.txt")
+  if not manifest_data then
+    return false, { "Standalone resource manifest corsixth-standalone.txt could not be read: " ..
+        tostring(manifest_err) }
+  end
+
+  local manifest = {}
+  for line in manifest_data:gmatch("[^\r\n]+") do
+    line = line:gsub("#.*$", "")
+    local key, value = line:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+    if key then
+      manifest[key] = value
+    end
+  end
+
+  if manifest.format_version ~= "1" then
+    return false, { "Unsupported standalone resource manifest format version: " ..
+        tostring(manifest.format_version) }
+  end
+  if manifest.charset ~= "cp437" and manifest.charset ~= "mik" then
+    return false, { "Standalone resource manifest must define charset=cp437 or charset=mik." }
+  end
+  if not manifest.default_campaign or manifest.default_campaign == "" then
+    return false, { "Standalone resource manifest must define default_campaign." }
+  end
+
+  local campaign_path = manifest.default_campaign:gsub("/", pathsep)
+  if campaign_path:sub(1, 1) == pathsep or campaign_path:find("..", 1, true) then
+    return false, { "The standalone default_campaign path must be relative to the resource folder." }
+  end
+  if not self.fs:fileExists(campaign_path) then
+    return false, { "Standalone default campaign was not found: " .. campaign_path }
+  end
+
+  local root = path
+  if root:sub(-1) == pathsep then
+    root = root:sub(1, -2)
+  end
+
+  self.using_demo_files = false
+  self.using_standalone_resources = true
+  self.standalone_resources_root = root
+  self.standalone_default_campaign = root .. pathsep .. campaign_path
+  self.standalone_campaign_dir = root .. pathsep .. "Campaigns" .. pathsep
+  self.standalone_level_dir = root .. pathsep .. "Levels" .. pathsep
+
+  print("Notice: Using standalone CorsixTH resource pack at " .. root)
+  return true, nil, manifest.charset
+end
+
 function App:checkInstallFolder()
   self.fs = FileSystem()
+  self.using_standalone_resources = false
+  self.standalone_default_campaign = nil
+
+  if self.config.standalone_resources and self.config.standalone_resources ~= "" then
+    return self:checkStandaloneResourceFolder(self.config.standalone_resources)
+  end
+
   local status, _
   if self.config.theme_hospital_install then
     status, _ = self.fs:setRoot(self.config.theme_hospital_install)
