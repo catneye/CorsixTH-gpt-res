@@ -54,4 +54,4 @@ The current generated graphics can be built in dependency order with:
 
     python3 resources/build-standalone-assets.py
 
-This runs the legacy animation index builder, Handyman CTHG builder, VBlk/palette builder, and Data/QData placeholder builder. It requires Pillow, CairoSVG, and Lua 5.1. The output is still a bootstrap set: the map/UI graphics are schematic placeholders and the standalone campaign/map content is authored separately.
+This runs the legacy animation index builder, Handyman CTHG builder, VBlk/palette builder, and Data/QData placeholder builder, then preflights required files, TAB record counts, palette/raw-image sizes, the Lua string table, campaign syntax, and CTHG mapping order. It requires Pillow, CairoSVG, and Lua 5.1. The output is still a bootstrap set: the map/UI graphics are schematic placeholders and the standalone campaign/map content is a temporary example fixture.
