@@ -817,6 +817,13 @@ function Graphics:loadAnimations(dir, prefix)
 end
 
 function Graphics:loadSpriteTable(dir, name, complex, palette)
+  -- The standalone pack uses CorsixTH's complex sprite-sheet encoding,
+  -- which is supported by the bundled encoder. The legacy simple encoder
+  -- remains unchanged for original Theme Hospital installations.
+  if self.app.using_standalone_resources then
+    complex = true
+  end
+
   local cached = self.cache.tabled[name]
   if cached then
     return cached
