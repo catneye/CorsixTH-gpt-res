@@ -149,3 +149,25 @@ This is source-level implementation only. The generated CTHG binaries and all st
 - The standalone manifest supports font_mode=builtin (default) or bitmap. builtin reuses the CorsixTH-embedded CP437 font sheet for all loadFontAndSpriteTable() roles, so the pack does not need any QData/Font*.DAT/.TAB files. bitmap mode retains the replacement QData font-sheet path and requires the complete runtime font list.
 
 - strings_mode=lua replaces the Lang-0.dat read in Strings:load() with the pack-owned Lua/standalone_strings.lua table. The first table contains placeholders matching the legacy numeric sections; it is a bootstrap data set, not final authored text.
+
+## 12. Standalone campaign/level path resolution correction (2026-12-08)
+
+A follow-up call-site check found that the standalone root paths were already stored by
+`App:checkStandaloneResourceFolder()`, and the custom campaign/game browsers already
+enumerated them, but `App:_checkOrFind()` did not search either standalone directory.
+A campaign could therefore be discovered and its descriptor opened while a referenced
+level or map stored in the pack's top-level `Campaigns/` or `Levels/` directory failed
+to resolve.
+
+The search order now includes, after the campaign-specific and user directories and
+before the engine's bundled content directories:
+
+- the standalone campaign directory plus any relative subfolder;
+- the standalone campaign directory itself;
+- the standalone level directory.
+
+This is committed in the same branch as the imported engine snapshot. It affects
+standalone path resolution only; legacy search paths retain their order. This is a
+source-level correction and still requires the eventual runtime test with a real
+standalone pack.
+
