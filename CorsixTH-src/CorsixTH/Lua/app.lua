@@ -1415,6 +1415,14 @@ function App:isThemeHospitalPath(path)
 end
 
 function App:checkStandaloneResourceFolder(path)
+  -- Standalone campaign definitions, level definitions, CTHG mappings and
+  -- string tables are opened through host file I/O, not FileSystem's ISO
+  -- provider. The standalone resource pack must therefore be an extracted
+  -- directory rather than an ISO image or other virtual filesystem root.
+  if lfs.attributes(path, "mode") ~= "directory" then
+    return false, { "Standalone resource pack must be an extracted directory: " .. path }
+  end
+
   local status, err = self.fs:setRoot(path)
   if not status then
     return false, { "Invalid standalone resource folder: " .. tostring(err) }
@@ -1575,6 +1583,7 @@ function App:checkStandaloneResourceFolder(path)
   -- through host file I/O rather than FileSystem's ISO provider. Require an
   -- extracted directory so these direct reads cannot fail later at startup.
   local direct_files = {
+    campaign_path,
     "Graphics/file_mapping.txt",
     "Graphics/build/legacy-animation-index.cthg",
     "Graphics/build/handyman.cthg",
