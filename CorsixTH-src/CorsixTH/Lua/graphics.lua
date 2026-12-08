@@ -108,6 +108,9 @@ function Graphics:Graphics(app, gfx_set, charset)
     -- Check if the config specifies a place to look for graphics in.
     -- Otherwise check in the default "Graphics" folder.
     graphics_folder = self.app.config.new_graphics_folder or self.app:getFullPath("Graphics", true)
+  end
+
+  if graphics_folder then
     if graphics_folder:sub(-1) ~= pathsep then
       graphics_folder = graphics_folder .. pathsep
     end
