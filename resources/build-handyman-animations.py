@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / "resources" / "source" / "handyman"
 OUTPUT_DIR = ROOT / "resources" / "custom-graphics" / "build"
 OUTPUT = OUTPUT_DIR / "handyman.cthg"
+STANDALONE_OUTPUT_DIR = ROOT / "resources" / "standalone-pack" / "Graphics" / "build"
+STANDALONE_OUTPUT = STANDALONE_OUTPUT_DIR / "handyman.cthg"
 
 TILE_SIZE = 32
 CELL_W = 64
@@ -250,12 +252,18 @@ def build():
         + u32(len(sprite_blocks))
         + u32(sprite_data_total)
     )
-    OUTPUT.write_bytes(
+    payload = (
         header + b"".join(sprite_blocks)
         + b"".join(frame_blocks) + b"".join(animation_blocks)
     )
+    OUTPUT.write_bytes(payload)
+
+    # Keep a self-contained copy inside the standalone resource pack.
+    STANDALONE_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    STANDALONE_OUTPUT.write_bytes(payload)
 
     print(f"Wrote {OUTPUT} ({OUTPUT.stat().st_size} bytes)")
+    print(f"Wrote {STANDALONE_OUTPUT} ({STANDALONE_OUTPUT.stat().st_size} bytes)")
     print(f"Sprites/frames: {len(sprite_blocks)}")
     print(f"Animations: {len(animation_blocks)}")
     print(f"Preview: {OUTPUT_DIR / 'handyman-all-frames.png'}")
