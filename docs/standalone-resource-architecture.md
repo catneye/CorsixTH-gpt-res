@@ -92,7 +92,7 @@ Standalone mode is selected through the config setting standalone_resources. App
 
 App:init() then follows the normal gameplay initialization path with the full graphics profile. New Game calls loadCampaign() using the manifest's default_campaign instead of loading numeric original level 1 and assigning TH.campaign. The custom campaign and custom level browsers also include the standalone pack's directories.
 
-The boot-critical validation list is intentionally an initial gate, not a complete list of all lazy dialog/screen resources. The full runtime inventory remains authoritative for the rest of the replacement set.
+The validator now includes the known runtime QData sheets, fonts, raw screens, ghost resources, and eagerly loaded palettes catalogued in resource-inventory.md. It still cannot validate resources whose runtime role remains unresolved (notably P_COMP.LEX and S_COMP.LEX) or prove that every possible screen path has been exercised.
 
 
 
@@ -109,7 +109,7 @@ The replacement art pipeline must cover:
 - fonts and raw screen images;
 - all CTHG animations: patients, staff, machines, furniture, doors, effects, and build previews.
 
-Map tile cells store four layers (ground, north_wall, west_wall, ui). Each layer stores a sprite index in the low byte and draw flags in the high byte. A replacement VBlk sheet must preserve the indices expected by shipped maps or the map data must be migrated together with it.
+Map tile cells store four layers (ground, north_wall, west_wall, ui). Each layer stores a sprite index in the low byte and draw flags in the high byte. The map editor's built-in presets use active VBlk indices up to 210 (see map-block-art-inventory.md), so the first replacement sheet should preserve indices 0–210. The standalone campaign will use newly authored maps that target this replacement sheet.
 
 
 
@@ -133,7 +133,7 @@ Map tile cells store four layers (ground, north_wall, west_wall, ui). Each layer
 
 ## 8. Implementation sequence
 
-1. Build the 5192-entry CTHG legacy animation index and verify that the final reserved ID is 5191.
+1. The 5192-entry CTHG legacy animation index has been generated and committed; regenerate it with the build script if the declared legacy count changes, then verify the final reserved ID is 5191.
 2. Build the standalone Handyman CTHG copy and verify that named groups append after the reserved range.
 3. Build replacement VBlk and static sheets using complex DAT/TAB encoding, with palettes generated and tested alongside them.
 4. Replace QData/Data UI sheets, fonts, raw images, cursors, money/watch graphics, and ghost data.
@@ -160,7 +160,7 @@ A build is not considered standalone merely because it launches with a mod or cu
 ## 10. Open technical questions
 
 - Confirm the 5192 legacy animation count against the exact engine build used for the final pack; the current value is grounded in the existing runtime assignment of the first appended Handyman animation.
-- Complete the static map block/tile index inventory and decide which IDs can be retained versus migrated.
+- Complete numeric sprite-index inventories for the remaining static QData/Data sheets; the VBlk map-editor index inventory is documented.
 - Finish auditing the lazy QData sheets, fonts, raw screens, and ghost data not observed in the demo trace.
 - Resolve whether P_COMP.LEX, S_COMP.LEX, and GHOST66.DAT have any runtime role outside the inspected callsites.
 - Decide whether speech/SFX archives and MIDI music are replaced, made optional, or disabled for the first standalone release.
@@ -170,7 +170,7 @@ A build is not considered standalone merely because it launches with a mod or cu
 
 ### Native animation API follow-up
 
-The inspected upstream implementation provides these concrete facts:
+The inspected committed engine implementation provides these concrete facts:
 - `TH.anims()` constructs an empty `animation_manager`.
 - `setSheet()` attaches the legacy sheet used by the original animation table loader; CTHG loading creates its own sheet(s).
 - `load()` calls `animation_manager::load_from_th_file()`, which explicitly rejects loading if any animation/frame/list/element records already exist. It is the legacy base-table loader, not a general append operation.
@@ -202,12 +202,9 @@ The loader constructs each sheet in `custom_sheets` before passing its address t
 
 ### Existing repository pipeline compatibility
 
-The current resource branch already follows the safer single-file arrangement for Handyman animations:
-- `resources/build-handyman-animations.py` generates one combined `resources/custom-graphics/build/handyman.cthg`;
-- `resources/custom-graphics/file_mapping.txt` currently lists only that one CTHG file;
-- the builder writes CTHG `SP` blocks with RGBA sprite data, `FR` frame blocks, and `CA` named groups.
+The legacy custom-graphics mapping still lists only the Handyman CTHG file. The standalone pack has a separate mapping that lists the generated legacy-animation-index.cthg first and handyman.cthg second. The build script writes Handyman output to both the legacy custom-graphics build directory and the standalone pack directory. The native container is std::deque, so multiple CTHG files can safely allocate separate sprite sheets in one manager.
 
-Thus the current Handyman CTHG pipeline is a useful prototype for the standalone animation profile and avoids multiple custom-sheet allocations in one animation-manager load. The generated CTHG file is a build artifact and is not present in the GitHub tree; the script and its source SVGs are the tracked inputs. The build script's configured frame/animation set should be treated as the current source of truth, not older runtime log counts.
+The standalone legacy index is generated by resources/build-legacy-animation-index.py and is committed as a binary build artifact. Handyman's standalone binary is generated by resources/build-handyman-animations.py from the tracked source SVGs. Both use CTHG SP blocks with RGBA sprite data, FR frame blocks, and CA named groups.
 
 
 ### Existing static-art build tools
@@ -222,22 +219,13 @@ The engine repository already contains a legacy-compatible static sprite-sheet p
 
 The static replacement pipeline therefore does not need a new native sprite-table format. It can reuse CorsixTH's own build tools, provided each source BMP is indexed against the palette selected when the resulting sheet is loaded. `Graphics:loadSpriteTable()` defaults to the cached `MPalette.dat` unless a specific palette is supplied. Palette generation/selection must be an explicit part of the asset build, not an assumption that the BMP's palette is automatically embedded in the TAB/DAT output.
 
-The upstream `Bitmap/readme.md`, `mksheet.lua`, `lib_spritesheet.lua`, `mkraw.lua`, and `mkfont.lua` are the source references for this pipeline.
+The engine's `Bitmap/readme.txt`, `mksheet.lua`, `lib_spritesheet.lua`, `mkraw.lua`, and `mkfont.lua` are the source references for this pipeline.
 
 
-### Chunk-mode compatibility is a required per-sheet decision
+### Standalone chunk-mode policy
 
-The existing Lua call sites do not all request the same DAT chunk mode. In particular, the map sheet is currently loaded as:
+The bundled mksheet.lua/lib_spritesheet.lua writer supports complex DAT chunks; the simple encoder is still TODO. The standalone profile now forces complex=true in Graphics:loadSpriteTable(), including the VBlk map sheet and legacy callsites that pass false. Legacy Theme Hospital mode keeps its original per-call chunk-mode behavior.
 
-```lua
-self.map:setBlocks(self.gfx:loadSpriteTable("Data", "VBlk-0"))
-```
+Therefore every standalone DAT/TAB sprite sheet must be generated with complex=true and rnc=false. The mkfont.lua pipeline also emits complex sheets. Raw indexed images use mkraw.lua and are not DAT/TAB sprite sheets.
 
-so `complex` defaults to false. The existing `mksheet.lua` / `lib_spritesheet.lua` generator emits complex chunks only; its simple encoder is explicitly TODO. Therefore a generated replacement `VBlk-0.dat` from the stock tool will not be compatible with the current default-false call as-is.
-
-For standalone mode, choose one of these explicit solutions:
-1. add a per-sheet chunk-mode setting to the standalone manifest/profile and have `loadSpriteTable()` use it; mark generated replacement sheets as complex;
-2. change only the standalone map-sheet load call to pass `true`, leaving the legacy path at `false`;
-3. implement and test a simple-chunk encoder in the asset build tools.
-
-Option 1 is the cleanest for a complete package because other original sheets also have call sites with implicit/default chunk mode. The manifest must state chunk mode for every replacement TAB/DAT pair. Do not assume all sheets can be switched globally without preserving legacy compatibility.
+The earlier per-sheet chunk-mode proposal is no longer needed for the initial standalone profile. It may become relevant only if a future pack deliberately mixes simple and complex encodings.
