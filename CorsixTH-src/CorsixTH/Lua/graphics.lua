@@ -96,7 +96,10 @@ function Graphics:Graphics(app, gfx_set, charset)
   -- created from sprite sheets.
   self.reload_functions_last = setmetatable({}, {__mode = "k"})
 
-  self:loadFontFile()
+  if not (self.app.using_standalone_resources and
+      self.app.standalone_font_mode == "builtin") then
+    self:loadFontFile()
+  end
   self:_loadPalettes(gfx_set)
 
   local graphics_folder = nil
