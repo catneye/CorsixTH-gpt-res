@@ -103,7 +103,7 @@ def check_vblk_wall_art() -> None:
             # The upper edge must slope with the isometric projection:
             # north runs down-right, west runs down-left.
             if category == "north_wall":
-                inside_point, outside_point = (56, 8), (40, 8)
+                inside_point, outside_point = (40, 8), (56, 8)
             else:
                 inside_point, outside_point = (24, 8), (8, 8)
             if image.getpixel(inside_point) == 255:
