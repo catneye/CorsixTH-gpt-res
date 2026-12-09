@@ -81,9 +81,9 @@ def make_door_sprite(orientation, half):
 
     if half in ("left", "right"):
         # Entrance doors are two adjacent objects. Each animation must draw
-        # only one narrow leaf; drawing a full portal for each object creates
+        # one half-tile leaf; drawing a full portal for each object creates
         # two complete door frames side by side (as seen in the map test).
-        left, right = 21, 43
+        left, right = 16, 48
         top, bottom = (10, 78) if orientation == "north" else (8, 77)
         draw.rectangle((left, top, right, bottom), fill=(54, 43, 35, 255),
                        outline=(25, 29, 34, 255), width=3)
@@ -95,7 +95,7 @@ def make_door_sprite(orientation, half):
                        outline=(69, 48, 34, 255), width=1)
         draw.line((left + 8, top + 17, right - 8, top + 17),
                   fill=(224, 188, 130, 255), width=2)
-        handle_x = right - 9 if half == "right" else left + 9
+        handle_x = right - 9 if half == "left" else left + 9
         draw.ellipse((handle_x - 2, (top + bottom) // 2,
                       handle_x + 2, (top + bottom) // 2 + 4),
                      fill=(235, 205, 115, 255))
