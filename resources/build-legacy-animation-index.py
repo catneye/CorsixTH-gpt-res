@@ -152,7 +152,7 @@ def build():
         )
 
     frame_blocks = [
-        make_frame(door_sprite_ids[index], -92 if index in (316, 318) else -76) if index in door_sprite_ids else make_frame()
+        make_frame(door_sprite_ids[index], -60 if index in (316, 318) else -76) if index in door_sprite_ids else make_frame()
         for index in range(LEGACY_ANIMATION_COUNT)
     ]
     animation_blocks = [
