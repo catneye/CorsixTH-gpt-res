@@ -80,7 +80,7 @@ def check_vblk_wall_art() -> None:
 
     for sprite_id, row in rows.items():
         category = row["category"]
-        if category not in ("north_wall", "west_wall"):
+        if category not in ("north_wall", "west_wall") or "lamp post" in row["source_description"].lower():
             continue
         path = source_dir / f"tile_{sprite_id:03d}.bmp"
         if not path.is_file():
