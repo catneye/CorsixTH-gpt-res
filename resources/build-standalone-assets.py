@@ -129,6 +129,13 @@ def check_vblk_wall_art() -> None:
             if any(image.getpixel(point) != 255 for point in below_base_points):
                 raise RuntimeError(f"Wall sprite {sprite_id} extends below its floor-edge base")
 
+            # The vertical side border must stop at the same base line too.
+            side_border_below = (63, 84) if category == "north_wall" else (0, 84)
+            if image.getpixel(side_border_below) != 255:
+                raise RuntimeError(
+                    f"Wall sprite {sprite_id} side border leaks below its floor-edge base"
+                )
+
 
 def check_vblk_dimensions(path: Path) -> None:
     tab = path.read_bytes()
