@@ -20,6 +20,16 @@ The map editor source contains 211 numeric matches when commented-out entries ar
 
 The helipad preset reuses road sprites 4 and 5 in a 5×5 arrangement; it does not introduce additional VBlk IDs.
 
+## Wall and doorway geometry confirmed from source
+
+The renderer draws each wall sprite at `tile_x - 32, tile_y - sprite_height + 32`. A three-tile wall therefore uses a 64×96 sprite whose bottom is aligned to the map tile anchor. This is why the wall artwork must be built in the sprite's full vertical canvas rather than as a 64×32 floor diamond.
+
+The map-editor doorway presets place two wall fragments around a separate `entrance_door` object:
+- North: left fragment at `(1,1)`, right fragment at `(3,1)`, door at `(2,1)`.
+- West: left fragment at `(1,3)`, right fragment at `(1,1)`, door at `(1,2)`.
+
+Consequently, doorway wall sprites must leave the inner half of each 64-pixel-wide sprite transparent. Only the outer half is masonry; the door leaf is rendered by the separate map object. The placeholder generator now follows this layout and preflight checks both the transparent opening half and the visible jamb. This is a structural placeholder, not finished wall art.
+
 ## Replacement constraints
 
 0. Every ordinary map tile must occupy a 64×32-pixel isometric footprint. CorsixTH projects one map step by 32×16 pixels in each axis, so a tile diamond spans 64×32 pixels. Multi-height wall and foliage sprites scale from that base footprint.
