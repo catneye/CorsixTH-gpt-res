@@ -291,9 +291,9 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
     draw.line(polygon[:2], fill=light, width=1)
     draw.line(polygon[2:], fill=shade, width=1)
     if north:
-        draw.line((32, 8, 32, TILE_HEIGHT * height), fill=shade)
+        draw.line((32, 8, 32, wall_bottom), fill=shade)
     else:
-        draw.line((0, 8, 0, TILE_HEIGHT * height), fill=shade)
+        draw.line((0, 8, 0, wall_bottom), fill=shade)
 
     # A few restrained horizontal courses give scale without board-like
     # vertical seams. Clip each line to the sloping wall silhouette.
