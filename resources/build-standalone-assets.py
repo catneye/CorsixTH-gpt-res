@@ -115,22 +115,22 @@ def check_vblk_wall_art() -> None:
             if image.getpixel(outside_point) != 255:
                 raise RuntimeError(f"Wall sprite {sprite_id} has a rectangular, not sloped, upper edge")
 
-            # draw_layer() aligns the sprite bottom at tile_y + 32. The wall
-            # base must therefore occupy output y=64..80, matching the
-            # floor diamond's north/west edge; the final 16px stay transparent.
+            # draw_layer() places the sprite at tile_y - height + 32.
+            # For a 96px wall sprite, the floor-edge base is y=48..64,
+            # following the sloped north/west edge of the 64x32 diamond.
             if category == "north_wall":
-                base_points = ((40, 68), (56, 76))
-                below_base_points = ((40, 84), (56, 84))
+                base_points = ((40, 52), (56, 60))
+                below_base_points = ((40, 68), (56, 68))
             else:
-                base_points = ((24, 68), (8, 76))
-                below_base_points = ((24, 84), (8, 84))
+                base_points = ((24, 52), (8, 60))
+                below_base_points = ((24, 68), (8, 68))
             if any(image.getpixel(point) == 255 for point in base_points):
                 raise RuntimeError(f"Wall sprite {sprite_id} does not reach its floor-edge base")
             if any(image.getpixel(point) != 255 for point in below_base_points):
                 raise RuntimeError(f"Wall sprite {sprite_id} extends below its floor-edge base")
 
             # The vertical side border must stop at the same base line too.
-            side_border_below = (63, 84) if category == "north_wall" else (0, 84)
+            side_border_below = (63, 68) if category == "north_wall" else (0, 68)
             if image.getpixel(side_border_below) != 255:
                 raise RuntimeError(
                     f"Wall sprite {sprite_id} side border leaks below its floor-edge base"
