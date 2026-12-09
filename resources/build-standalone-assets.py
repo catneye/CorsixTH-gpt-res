@@ -115,6 +115,20 @@ def check_vblk_wall_art() -> None:
             if image.getpixel(outside_point) != 255:
                 raise RuntimeError(f"Wall sprite {sprite_id} has a rectangular, not sloped, upper edge")
 
+            # draw_layer() aligns the sprite bottom at tile_y + 32. The wall
+            # base must therefore occupy output y=64..80, matching the
+            # floor diamond's north/west edge; the final 16px stay transparent.
+            if category == "north_wall":
+                base_points = ((40, 68), (56, 76))
+                below_base_points = ((40, 84), (56, 84))
+            else:
+                base_points = ((24, 68), (8, 76))
+                below_base_points = ((24, 84), (8, 84))
+            if any(image.getpixel(point) == 255 for point in base_points):
+                raise RuntimeError(f"Wall sprite {sprite_id} does not reach its floor-edge base")
+            if any(image.getpixel(point) != 255 for point in below_base_points):
+                raise RuntimeError(f"Wall sprite {sprite_id} extends below its floor-edge base")
+
 
 def check_vblk_dimensions(path: Path) -> None:
     tab = path.read_bytes()
