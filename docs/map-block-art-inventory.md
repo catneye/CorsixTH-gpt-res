@@ -28,7 +28,7 @@ The map-editor doorway presets place two wall fragments around a separate `entra
 - North: left fragment at `(1,1)`, right fragment at `(3,1)`, door at `(2,1)`.
 - West: left fragment at `(1,3)`, right fragment at `(1,1)`, door at `(1,2)`.
 
-Consequently, doorway wall sprites must leave the inner half of each 64-pixel-wide sprite transparent. Only the outer half is masonry; the door leaf is rendered by the separate map object. The placeholder generator now follows this layout and preflight checks both the transparent opening half and the visible jamb. This is a structural placeholder, not finished wall art.
+The renderer anchors each 64px-wide sprite at `tile_x - 32`, while the projected wall run advances only 32px per map step. A north-wall sprite therefore uses the right half of its canvas; a west-wall sprite uses the left half. The other half stays transparent so adjacent wall tiles do not overlap. This applies to ordinary wall segments and the two doorway-frame fragments; the entrance itself remains the separate map object. The placeholder generator and preflight now enforce this half-canvas coverage. This is a structural placeholder, not finished wall art.
 
 ## Replacement constraints
 
