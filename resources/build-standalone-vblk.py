@@ -255,61 +255,44 @@ def make_pond_tile(desc: str) -> Image.Image:
 
 
 def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> Image.Image:
-    """Draw a continuous plaster wall or a transparent-centre doorway frame."""
+    """Draw one 32-pixel wall run inside the 64-pixel sprite canvas."""
     image, draw = new_tile(TILE_WIDTH, TILE_HEIGHT * height)
     lower = desc.lower()
     north = orientation == "north_wall"
-    left, right = (2, 29) if north else (1, 28)
+
+    # Map projection advances +32 screen pixels for x+1 and -32 for y+1.
+    # draw_layer() anchors a 64px sprite at tile_x-32. Therefore a north
+    # wall occupies the right half of its canvas, while a west wall occupies
+    # the left half. Filling the whole canvas makes neighbouring wall tiles
+    # overlap and produces the staircase/stacked-panel appearance.
+    left, right = (16, 31) if north else (0, 15)
     top, bottom = 2, image.height - 2
     outside = "outside" in lower
     face = color("wall") if outside else color("concrete")
     shade = color("wall_shadow") if outside else color("concrete_dark")
     light = color("wall_light") if outside else color("concrete_light")
 
-    if "doorway" in lower:
-        # The editor places the two fragments one tile either side of the
-        # entrance. Leave the inner half transparent for the door object.
-        # The left fragment keeps its left half; the right keeps its right.
-        jamb_width = TILE_WIDTH // 2
-        if "left part" in lower:
-            x1, x2 = left, left + jamb_width - 1
-            edge_x = x2
-        else:
-            x1, x2 = right - jamb_width + 1, right
-            edge_x = x1
-        draw.rectangle((x1, top, x2, bottom), fill=face)
-        draw.line((x1, top, x2, top), fill=light, width=2)
-        draw.line((edge_x, top, edge_x, bottom), fill=shade, width=2)
-        draw.line((x1, bottom, x2, bottom), fill=shade)
-        return image
-
-    # Main plaster face: subtle horizontal courses, no timber-like vertical
-    # board seams. North and west orientations have opposite bevel lighting.
     draw.rectangle((left, top, right, bottom), fill=face)
-    if north:
-        draw.line((left, top, left, bottom), fill=shade, width=2)
-        draw.line((right - 1, top, right - 1, bottom), fill=light)
-    else:
-        draw.line((left, top, left, bottom), fill=light)
-        draw.line((right - 1, top, right - 1, bottom), fill=shade, width=2)
+    # Continuous top/bottom bevels; no vertical seams between adjacent tiles.
     draw.line((left, top, right, top), fill=light, width=2)
     draw.line((left, bottom, right, bottom), fill=shade, width=2)
     for y in range(22, bottom - 4, 28):
-        draw.line((left + 3, y, right - 3, y), fill=shade)
+        draw.line((left + 2, y, right - 2, y), fill=shade)
 
     if "window" in lower:
+        # Keep the glazing inside this tile's 32px projected wall segment.
         if "left part" in lower:
-            x1, x2 = 7, 17
+            x1, x2 = left + 1, left + 7
         elif "right part" in lower:
-            x1, x2 = 14, 24
+            x1, x2 = right - 7, right - 1
         else:
-            x1, x2 = 8, 24
+            x1, x2 = left + 2, right - 2
         y1, y2 = 22, min(image.height - 18, 62)
         draw.rectangle((x1, y1, x2, y2), fill=shade)
-        draw.rectangle((x1 + 2, y1 + 2, x2 - 2, y2 - 2), fill=color("window"))
-        draw.line((x1 + 2, y1 + 3, x2 - 2, y1 + 3), fill=color("window_light"))
+        draw.rectangle((x1 + 1, y1 + 2, x2 - 1, y2 - 2), fill=color("window"))
+        draw.line((x1 + 1, y1 + 3, x2 - 1, y1 + 3), fill=color("window_light"))
         draw.line(((x1 + x2) // 2, y1 + 2, (x1 + x2) // 2, y2 - 2), fill=color("window_light"))
-        draw.line((x1 + 2, (y1 + y2) // 2, x2 - 2, (y1 + y2) // 2), fill=color("window_light"))
+        draw.line((x1 + 1, (y1 + y2) // 2, x2 - 1, (y1 + y2) // 2), fill=color("window_light"))
     return image
 
 def make_hedge_tile(height: int, desc: str) -> Image.Image:
