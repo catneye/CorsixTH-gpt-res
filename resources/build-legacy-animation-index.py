@@ -38,9 +38,9 @@ def i16(value):
     return struct.pack("<h", value)
 
 
-def make_frame(sprite_index=0):
+def make_frame(sprite_index=0, y_offset=-76):
     # One element referencing a sprite in the shared CTHG sprite table.
-    element = u32(sprite_index) + i16(-32) + i16(-76) + bytes((0, 0)) + u16(0)
+    element = u32(sprite_index) + i16(-32) + i16(y_offset) + bytes((0, 0)) + u16(0)
     return b"FR" + u16(0) + u16(1) + element
 
 
@@ -152,7 +152,7 @@ def build():
         )
 
     frame_blocks = [
-        make_frame(door_sprite_ids[index]) if index in door_sprite_ids else make_frame()
+        make_frame(door_sprite_ids[index], -92 if index in (316, 318) else -76) if index in door_sprite_ids else make_frame()
         for index in range(LEGACY_ANIMATION_COUNT)
     ]
     animation_blocks = [
