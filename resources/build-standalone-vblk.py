@@ -148,8 +148,9 @@ def draw_floor(image: Image.Image, draw: ImageDraw.ImageDraw, fill: int, detail:
         draw.line((8, 4, 8, 8, 12, 10), fill=detail)
         draw.line((23, 3, 21, 7, 25, 10), fill=detail)
     elif style == "checker":
-        draw.line((8, 4, 16, 8, 24, 4), fill=detail)
-        draw.line((8, 12, 16, 8, 24, 12), fill=detail)
+        # Keep checker-floor placeholders quiet: a strong X on every tile
+        # becomes a distracting high-contrast lattice across the whole room.
+        draw.polygon([(16, 5), (20, 8), (16, 11), (12, 8)], fill=detail)
     elif style == "wood":
         draw.line((7, 7, 16, 3, 25, 7), fill=detail)
         draw.line((7, 10, 16, 14, 25, 10), fill=detail)
