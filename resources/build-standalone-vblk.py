@@ -212,7 +212,7 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
             ((0, 8), (16, 0), (8, 4)),
         ]
         for start, end, sample in edge_samples:
-            material = draw.point if False else image.getpixel(sample)
+            material = image.getpixel(sample)
             if material == overlay:
                 edge = color("grass_dark") if overlay == color("grass") else color("concrete_dark")
             else:
