@@ -22,13 +22,13 @@ The helipad preset reuses road sprites 4 and 5 in a 5×5 arrangement; it does no
 
 ## Wall and doorway geometry confirmed from source
 
-The renderer draws each wall sprite at `tile_x - 32, tile_y - sprite_height + 32`. A three-tile wall therefore uses a 64×96 sprite whose bottom is aligned to the map tile anchor. This is why the wall artwork must be built in the sprite's full vertical canvas rather than as a 64×32 floor diamond.
+The renderer draws each wall sprite at `tile_x - 32, tile_y - sprite_height + 32`. The floor tile is a 64×32 isometric diamond. Its north edge projects from `(32,0)` to `(64,16)`; its west edge projects from `(0,16)` to `(32,0)`. A wall is the vertical extrusion of one of these sloped edges, so its face must be a parallelogram on the full 64px-wide sprite canvas—not a rectangular half-canvas.
 
-The map-editor doorway presets place two wall fragments around a separate `entrance_door` object:
-- North: left fragment at `(1,1)`, right fragment at `(3,1)`, door at `(2,1)`.
-- West: left fragment at `(1,3)`, right fragment at `(1,1)`, door at `(1,2)`.
+The map-editor doorway presets place two complete wall segments with one tile of space between them, then create the entrance door object in that middle tile:
+- North: wall sprites at `(1,1)` and `(3,1)`, door at `(2,1)`.
+- West: wall sprites at `(1,3)` and `(1,1)`, door at `(1,2)`.
 
-The renderer anchors each 64px-wide sprite at `tile_x - 32`, while the projected wall run advances only 32px per map step. A north-wall sprite therefore uses the right half of its canvas; a west-wall sprite uses the left half. The other half stays transparent so adjacent wall tiles do not overlap. This applies to ordinary wall segments and the two doorway-frame fragments; the entrance itself remains the separate map object. The placeholder generator and preflight now enforce this half-canvas coverage. This is a structural placeholder, not finished wall art.
+The words “left part” and “right part” in doorway sprite descriptions identify which side of the entrance the wall segment occupies. They do not mean that half of each sprite is transparent. The placeholder generator now draws north and west wall faces as their corresponding isometric parallelograms. This is structural placeholder art, not finished wall design.
 
 ## Replacement constraints
 
