@@ -263,55 +263,7 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
     shade = color("wall_shadow") if "outside" in lower else color("concrete_dark")
     light = color("wall_light") if "outside" in lower else color("concrete_light")
 
-    draw.rectangle((left, top, right, bottom), fill=face)
-    # A narrow side bevel makes the wall volume readable without turning it
-    # into a stack of individual wooden boards.
-    if north:
-        draw.line((left, top, left, bottom), fill=shade, width=2)
-        draw.line((right - 1, top, right - 1, bottom), fill=light)
-    else:
-        draw.line((left, top, left, bottom), fill=light)
-        draw.line((right - 1, top, right - 1, bottom), fill=shade, width=2)
-    draw.line((left, top, right, top), fill=light, width=2)
-    draw.line((left, bottom, right, bottom), fill=shade, width=2)
 
-    # Very subtle horizontal masonry courses; no vertical board seams.
-    for y in range(20, bottom - 4, 24):
-        draw.line((left + 3, y, right - 3, y), fill=shade)
-        if y + 1 < bottom:
-            draw.line((left + 3, y + 1, right - 3, y + 1), fill=face)
-
-    if "window" in lower:
-        # Windows are set into the wall face. Variants marked left/right are
-        # narrow adjoining sections of a wider window opening.
-        if "left part" in lower:
-            x1, x2 = 7, 17
-        elif "right part" in lower:
-            x1, x2 = 14, 24
-        else:
-            x1, x2 = 8, 24
-        y1, y2 = 23, min(image.height - 18, 61)
-        frame = color("wall_shadow") if "outside" in lower else color("outline")
-        draw.rectangle((x1, y1, x2, y2), fill=frame)
-        draw.rectangle((x1 + 2, y1 + 2, x2 - 2, y2 - 2), fill=color("window"))
-        draw.line((x1 + 2, y1 + 3, x2 - 2, y1 + 3), fill=color("window_light"))
-        draw.line(((x1 + x2) // 2, y1 + 2, (x1 + x2) // 2, y2 - 2), fill=color("window_light"))
-        draw.line((x1 + 2, (y1 + y2) // 2, x2 - 2, (y1 + y2) // 2), fill=color("window_light"))
-
-    if "doorway" in lower:
-        # Doorway sprites are jamb fragments, not complete door leaves.
-        # Keep only a narrow masonry pier on the indicated side.
-        side = "left" if "left part" in lower else "right"
-        jamb_width = 9
-        if side == "left":
-            x1, x2 = left, left + jamb_width
-        else:
-            x1, x2 = right - jamb_width, right
-        draw.rectangle((x1, top, x2, bottom), fill=face)
-        edge_x = x2 if side == "left" else x1
-        draw.line((edge_x, top, edge_x, bottom), fill=light if side == "left" else shade, width=2)
-        # A small cap indicates the cut edge of the opening.
-        draw.line((x1, top + 1, x2, top + 1), fill=light, width=2)
 
     return image
 
