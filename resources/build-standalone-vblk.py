@@ -162,7 +162,17 @@ def draw_floor(image: Image.Image, draw: ImageDraw.ImageDraw, fill: int, detail:
 def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
     image, draw = new_tile(TILE_WIDTH, TILE_HEIGHT)
     lower = desc.lower()
-    if "concrete" in lower or "marble" in lower or "cracked" in lower or "broken" in lower:
+    # Choose the tile's base material from its subject, not from any
+    # material mentioned in its transition description. For example,
+    # "Grass tile with South-East concrete corner" must start as grass;
+    # the concrete is only the overlay mask.
+    is_concrete_base = (
+        "concrete tile" in lower
+        or "marble" in lower
+        or "cracked" in lower
+        or "broken" in lower
+    )
+    if is_concrete_base:
         fill, detail, style = color("concrete"), color("concrete_light"), "concrete"
     else:
         fill, detail, style = color("grass"), color("grass_light"), "grass"
