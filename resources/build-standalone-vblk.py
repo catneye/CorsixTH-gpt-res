@@ -298,13 +298,16 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
     # A few restrained horizontal courses give scale without board-like
     # vertical seams. Clip each line to the sloping wall silhouette.
     for y in range(12, TILE_HEIGHT * height - 8, 14):
+        # Clip each course to the actual parallelogram scanline. The lower
+        # edge begins to slope only in the final 8 compact pixels.
+        lower_edge_offset = max(0, y - (TILE_HEIGHT * height - 16)) * 2
         if north:
-            x1 = 16 + max(0, y - 8) // 5
+            x1 = 16 + lower_edge_offset
             x2 = 32
         else:
             x1 = 0
-            x2 = 16 - max(0, y - 8) // 5
-        if x1 < x2:
+            x2 = 16 - lower_edge_offset
+        if x1 + 1 < x2 - 1:
             draw.line((x1 + 1, y, x2 - 1, y), fill=shade)
 
     if "window" in lower:
