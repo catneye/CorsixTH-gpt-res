@@ -91,7 +91,10 @@ def check_vblk_wall_art() -> None:
             # Each map tile advances 32px along the wall. North uses the
             # right half of the 64px canvas; west uses the left half.
             visible_x = range(32, 64) if category == "north_wall" else range(0, 32)
-            transparent_x = range(0, 32) if category == "north_wall" else range(32, 64)
+            # PIL's polygon rasterizer includes the final x=32 boundary
+            # pixel for west walls. It is the shared edge, not a second
+            # projected wall face, so exclude that single seam column.
+            transparent_x = range(0, 32) if category == "north_wall" else range(33, 64)
             sample_y = image.height // 2
             if all(image.getpixel((x, sample_y)) == 255 for x in visible_x):
                 raise RuntimeError(f"Wall sprite {sprite_id} has no visible wall face")
