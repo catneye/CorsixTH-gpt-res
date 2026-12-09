@@ -237,6 +237,27 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
     return image
 
 
+
+def validate_outside_transition_tiles() -> None:
+    # Catch swapped base/overlay materials before producing the VBlk sheet.
+    grass_corner = make_outside_tile(
+        6, "Grass tile with South-East concrete corner"
+    )
+    if grass_corner.getpixel((23, 11)) != color("concrete"):
+        raise RuntimeError("Grass/concrete transition lost its concrete corner")
+    if grass_corner.getpixel((8, 4)) != color("grass"):
+        raise RuntimeError("Grass/concrete transition has the wrong base material")
+
+    concrete_corner = make_outside_tile(
+        14, "Concrete tile with North-East grass corner"
+    )
+    if concrete_corner.getpixel((23, 4)) != color("grass"):
+        raise RuntimeError("Concrete/grass transition lost its grass corner")
+    if concrete_corner.getpixel((8, 11)) != color("concrete"):
+        raise RuntimeError("Concrete/grass transition has the wrong base material")
+
+
+
 def make_inside_tile(sprite_id: int, desc: str) -> Image.Image:
     image, draw = new_tile(TILE_WIDTH, TILE_HEIGHT)
     lower = desc.lower()
@@ -455,6 +476,8 @@ def main() -> None:
 
     if not rows or max(rows) != MAX_SPRITE_ID:
         raise RuntimeError("Unexpected VBlk index CSV: expected maximum sprite ID 210")
+
+    validate_outside_transition_tiles()
 
     spec_entries = []
     for sprite_id in range(MAX_SPRITE_ID + 1):
