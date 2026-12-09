@@ -199,6 +199,25 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
         # Do not outline its internal boundary: the tile's outer diamond
         # already has a material-matched edge from draw_floor().
         draw.polygon(points, fill=overlay)
+
+        # The base diamond was outlined before the transition mask was
+        # applied. Repaint each outer edge using the material actually
+        # present at its midpoint; otherwise a grass-coloured outline can
+        # remain on a concrete corner (and vice versa), creating small
+        # triangular-looking leaks at road junctions.
+        edge_samples = [
+            ((16, 0), (31, 8), (23, 4)),
+            ((31, 8), (16, 15), (23, 11)),
+            ((16, 15), (0, 8), (8, 11)),
+            ((0, 8), (16, 0), (8, 4)),
+        ]
+        for start, end, sample in edge_samples:
+            material = draw.point if False else image.getpixel(sample)
+            if material == overlay:
+                edge = color("grass_dark") if overlay == color("grass") else color("concrete_dark")
+            else:
+                edge = color("grass_dark") if fill == color("grass") else color("concrete_dark")
+            draw.line((start, end), fill=edge, width=1)
     if "rocks" in lower:
         draw.ellipse((9, 6, 12, 9), fill=color("stone"))
         draw.ellipse((20, 8, 23, 11), fill=color("concrete_light"))
