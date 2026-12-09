@@ -266,13 +266,18 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
     # Wall faces are vertical extrusions of those sloped edges. In this
     # generator's 32x16 coordinate system the wall therefore occupies a
     # parallelogram, not a rectangular half-canvas.
+    # draw_layer() aligns the bottom of every sprite to tile_y + 32.
+    # A north/west wall sits on the upper edge of the floor diamond, not its
+    # bottom point, so leave the final 16 output pixels transparent. In this
+    # compact 2x source image that is an 8px offset.
+    wall_bottom = TILE_HEIGHT * height - 8
     if north:
-        polygon = [(16, 0), (32, 8), (32, TILE_HEIGHT * height),
-                   (16, TILE_HEIGHT * height - 8)]
+        polygon = [(16, 0), (32, 8), (32, wall_bottom),
+                   (16, wall_bottom - 8)]
         window_x = (21, 28)
     else:
-        polygon = [(0, 8), (16, 0), (16, TILE_HEIGHT * height - 8),
-                   (0, TILE_HEIGHT * height)]
+        polygon = [(0, 8), (16, 0), (16, wall_bottom - 8),
+                   (0, wall_bottom)]
         window_x = (4, 11)
 
     outside = "outside" in lower
