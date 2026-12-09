@@ -195,8 +195,10 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
             if direction is None:
                 raise ValueError(f"Unknown outside edge direction: {desc}")
             points = edges[direction]
+        # The transition is an in-tile material mask, not a raised seam.
+        # Do not outline its internal boundary: the tile's outer diamond
+        # already has a material-matched edge from draw_floor().
         draw.polygon(points, fill=overlay)
-        draw.line(points + [points[0]], fill=color("concrete_light"))
     if "rocks" in lower:
         draw.ellipse((9, 6, 12, 9), fill=color("stone"))
         draw.ellipse((20, 8, 23, 11), fill=color("concrete_light"))
