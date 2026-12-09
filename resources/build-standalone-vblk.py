@@ -130,7 +130,17 @@ def draw_diamond(draw: ImageDraw.ImageDraw, y: int, fill: int, outline: int) -> 
 
 
 def draw_floor(image: Image.Image, draw: ImageDraw.ImageDraw, fill: int, detail: int, style: str) -> None:
-    draw_diamond(draw, 0, fill, color("outline"))
+    # A black outline around every 64x32 diamond creates a harsh grid across
+    # the whole map. Use a material-matched edge so neighbouring tiles read
+    # as one continuous surface.
+    edge_by_style = {
+        "grass": color("grass_dark"),
+        "concrete": color("concrete_dark"),
+        "checker": color("concrete_dark"),
+        "wood": color("wood_dark"),
+        "water": color("water_dark"),
+    }
+    draw_diamond(draw, 0, fill, edge_by_style.get(style, fill))
     if style == "grass":
         for x, y in [(7, 7), (12, 4), (19, 9), (24, 5), (15, 11), (27, 9)]:
             draw.point((x, y), fill=detail)
