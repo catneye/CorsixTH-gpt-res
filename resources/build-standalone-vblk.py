@@ -243,7 +243,7 @@ def validate_outside_transition_tiles() -> None:
     grass_corner = make_outside_tile(
         6, "Grass tile with South-East concrete corner"
     )
-    if grass_corner.getpixel((23, 11)) != color("concrete"):
+    if grass_corner.getpixel((24, 11)) != color("concrete"):
         raise RuntimeError("Grass/concrete transition lost its concrete corner")
     if grass_corner.getpixel((8, 8)) != color("grass"):
         raise RuntimeError("Grass/concrete transition has the wrong base material")
@@ -251,7 +251,7 @@ def validate_outside_transition_tiles() -> None:
     concrete_corner = make_outside_tile(
         14, "Concrete tile with North-East grass corner"
     )
-    if concrete_corner.getpixel((23, 4)) != color("grass"):
+    if concrete_corner.getpixel((24, 5)) != color("grass"):
         raise RuntimeError("Concrete/grass transition lost its grass corner")
     if concrete_corner.getpixel((8, 8)) != color("concrete"):
         raise RuntimeError("Concrete/grass transition has the wrong base material")
