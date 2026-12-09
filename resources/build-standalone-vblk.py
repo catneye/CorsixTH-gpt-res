@@ -256,44 +256,62 @@ def make_pond_tile(desc: str) -> Image.Image:
 
 
 def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> Image.Image:
-    """Draw one 32-pixel wall run inside the 64-pixel sprite canvas."""
+    """Draw a projected isometric wall face on the full 64px sprite canvas."""
     image, draw = new_tile(TILE_WIDTH, TILE_HEIGHT * height)
     lower = desc.lower()
     north = orientation == "north_wall"
 
-    # Map projection advances +32 screen pixels for x+1 and -32 for y+1.
-    # draw_layer() anchors a 64px sprite at tile_x-32. Therefore a north
-    # wall occupies the right half of its canvas, while a west wall occupies
-    # the left half. Filling the whole canvas makes neighbouring wall tiles
-    # overlap and produces the staircase/stacked-panel appearance.
-    left, right = (16, 31) if north else (0, 15)
-    top, bottom = 2, image.height - 2
+    # A floor diamond is 64x32 after the 2x build scale. Its north edge
+    # runs from (32,0) to (64,16); its west edge runs from (0,16) to (32,0).
+    # Wall faces are vertical extrusions of those sloped edges. In this
+    # generator's 32x16 coordinate system the wall therefore occupies a
+    # parallelogram, not a rectangular half-canvas.
+    if north:
+        polygon = [(16, 0), (32, 8), (32, TILE_HEIGHT * height),
+                   (16, TILE_HEIGHT * height - 8)]
+        window_x = (21, 28)
+    else:
+        polygon = [(0, 8), (16, 0), (16, TILE_HEIGHT * height - 8),
+                   (0, TILE_HEIGHT * height)]
+        window_x = (4, 11)
+
     outside = "outside" in lower
     face = color("wall") if outside else color("concrete")
     shade = color("wall_shadow") if outside else color("concrete_dark")
     light = color("wall_light") if outside else color("concrete_light")
 
-    draw.rectangle((left, top, right, bottom), fill=face)
-    # Continuous top/bottom bevels; no vertical seams between adjacent tiles.
-    draw.line((left, top, right, top), fill=light, width=2)
-    draw.line((left, bottom, right, bottom), fill=shade, width=2)
-    for y in range(22, bottom - 4, 28):
-        draw.line((left + 2, y, right - 2, y), fill=shade)
+    draw.polygon(polygon, fill=face)
+    # Highlight the upper edge and shade the lower edge. The vertical wall
+    # body remains continuous between neighbouring projected map tiles.
+    draw.line(polygon[:2], fill=light, width=1)
+    draw.line(polygon[2:], fill=shade, width=1)
+    if north:
+        draw.line((32, 8, 32, TILE_HEIGHT * height), fill=shade)
+    else:
+        draw.line((0, 8, 0, TILE_HEIGHT * height), fill=shade)
+
+    # A few restrained horizontal courses give scale without board-like
+    # vertical seams. Clip each line to the sloping wall silhouette.
+    for y in range(12, TILE_HEIGHT * height - 8, 14):
+        if north:
+            x1 = 16 + max(0, y - 8) // 5
+            x2 = 32
+        else:
+            x1 = 0
+            x2 = 16 - max(0, y - 8) // 5
+        if x1 < x2:
+            draw.line((x1 + 1, y, x2 - 1, y), fill=shade)
 
     if "window" in lower:
-        # Keep the glazing inside this tile's 32px projected wall segment.
-        if "left part" in lower:
-            x1, x2 = left + 1, left + 7
-        elif "right part" in lower:
-            x1, x2 = right - 7, right - 1
-        else:
-            x1, x2 = left + 2, right - 2
-        y1, y2 = 22, min(image.height - 18, 62)
+        x1, x2 = window_x
+        y1, y2 = 17, min(TILE_HEIGHT * height - 12, 34)
         draw.rectangle((x1, y1, x2, y2), fill=shade)
-        draw.rectangle((x1 + 1, y1 + 2, x2 - 1, y2 - 2), fill=color("window"))
-        draw.line((x1 + 1, y1 + 3, x2 - 1, y1 + 3), fill=color("window_light"))
-        draw.line(((x1 + x2) // 2, y1 + 2, (x1 + x2) // 2, y2 - 2), fill=color("window_light"))
-        draw.line((x1 + 1, (y1 + y2) // 2, x2 - 1, (y1 + y2) // 2), fill=color("window_light"))
+        draw.rectangle((x1 + 1, y1 + 1, x2 - 1, y2 - 1), fill=color("window"))
+        draw.line((x1 + 1, y1 + 2, x2 - 1, y1 + 2), fill=color("window_light"))
+        draw.line(((x1 + x2) // 2, y1 + 1, (x1 + x2) // 2, y2 - 1),
+                  fill=color("window_light"))
+    # Doorway left/right labels identify which side of the entrance this
+    # full wall tile occupies; they do not mean half of the sprite is empty.
     return image
 
 def make_hedge_tile(height: int, desc: str) -> Image.Image:
