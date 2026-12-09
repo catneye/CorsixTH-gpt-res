@@ -312,7 +312,10 @@ def make_wall_tile(sprite_id: int, height: int, desc: str, orientation: str) -> 
 
     if "window" in lower:
         x1, x2 = window_x
-        y1, y2 = 17, min(TILE_HEIGHT * height - 12, 34)
+        # Keep the window above the sloping floor-edge base. On a
+        # three-tile wall the lower silhouette is already at y=24..32;
+        # the previous y=34 window bottom leaked into the transparent area.
+        y1, y2 = 12, min(wall_bottom - 10, 22)
         draw.rectangle((x1, y1, x2, y2), fill=shade)
         draw.rectangle((x1 + 1, y1 + 1, x2 - 1, y2 - 1), fill=color("window"))
         draw.line((x1 + 1, y1 + 2, x2 - 1, y1 + 2), fill=color("window_light"))
