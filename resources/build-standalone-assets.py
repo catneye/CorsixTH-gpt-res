@@ -100,6 +100,17 @@ def check_vblk_wall_art() -> None:
                     f"Wall sprite {sprite_id} fills both halves of the projected tile"
                 )
 
+            # The upper edge must slope with the isometric projection:
+            # north runs down-right, west runs down-left.
+            if category == "north_wall":
+                inside_point, outside_point = (56, 8), (40, 8)
+            else:
+                inside_point, outside_point = (24, 8), (8, 8)
+            if image.getpixel(inside_point) == 255:
+                raise RuntimeError(f"Wall sprite {sprite_id} is missing its sloped upper face")
+            if image.getpixel(outside_point) != 255:
+                raise RuntimeError(f"Wall sprite {sprite_id} has a rectangular, not sloped, upper edge")
+
 
 def check_vblk_dimensions(path: Path) -> None:
     tab = path.read_bytes()
