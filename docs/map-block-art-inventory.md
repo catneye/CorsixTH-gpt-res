@@ -30,6 +30,18 @@ The map-editor doorway presets place two complete wall segments with one tile of
 
 The words “left part” and “right part” in doorway sprite descriptions identify which side of the entrance the wall segment occupies. They do not mean that half of each sprite is transparent. The placeholder generator now draws north and west wall faces as their corresponding isometric parallelograms. This is structural placeholder art, not finished wall design.
 
+## Standalone door animation placeholders
+
+The standalone legacy animation index now contains visible, one-frame door art
+for the animation IDs referenced by the built-in Lua object definitions:
+- Standard door: 104 (north), 106 (west).
+- Entrance door right/master leaf: 308 (north), 312 (west).
+- Entrance door left/slave leaf: 316 (north), 318 (west).
+
+All other legacy animation IDs remain transparent placeholders. The door
+art is intentionally schematic; it exists to make entrances visible and
+test object placement before final door artwork and opening animations exist.
+
 ## Replacement constraints
 
 0. Every ordinary map tile must occupy a 64×32-pixel isometric footprint. CorsixTH projects one map step by 32×16 pixels in each axis, so a tile diamond spans 64×32 pixels. Multi-height wall and foliage sprites scale from that base footprint.
