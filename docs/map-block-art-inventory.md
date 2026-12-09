@@ -22,7 +22,7 @@ The helipad preset reuses road sprites 4 and 5 in a 5×5 arrangement; it does no
 
 ## Wall and doorway geometry confirmed from source
 
-The renderer draws each wall sprite at `tile_x - 32, tile_y - sprite_height + 32`. The floor tile is a 64×32 isometric diamond. Its north edge projects from `(32,0)` to `(64,16)`; its west edge projects from `(0,16)` to `(32,0)`. A wall is the vertical extrusion of one of these sloped edges, so its face must be a parallelogram on the full 64px-wide sprite canvas—not a rectangular half-canvas.
+The renderer draws each wall sprite at `tile_x - 32, tile_y - sprite_height + 32`. The floor tile is a 64×32 isometric diamond. Its north edge projects from `(32,0)` to `(64,16)`; its west edge projects from `(0,16)` to `(32,0)`. A wall is the vertical extrusion of one of these sloped edges, so its face must be a parallelogram on the full 64px-wide sprite canvas—not a rectangular half-canvas. Because the renderer aligns the sprite bottom with `tile_y + 32`, the wall's base must occupy output rows 64–80, leaving the final 16px transparent; this makes the base coincide with the north/west edge rather than the diamond's south point. Horizontal wall-course details must be clipped to the same parallelogram.
 
 The map-editor doorway presets place two complete wall segments with one tile of space between them, then create the entrance door object in that middle tile:
 - North: wall sprites at `(1,1)` and `(3,1)`, door at `(2,1)`.
