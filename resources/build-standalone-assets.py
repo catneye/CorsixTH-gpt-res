@@ -71,7 +71,7 @@ def check_tab(path: Path, minimum_sprites: int) -> None:
 
 
 def check_vblk_wall_art() -> None:
-    """Catch blank walls and doorway sprites that accidentally fill openings."""
+    """Catch blank wall faces and wall sprites that occupy both projected halves."""
     source_dir = PACK / "source" / "vblk"
     with (ROOT / "docs" / "map-block-sprite-index.csv").open(
         newline="", encoding="utf-8"
@@ -80,27 +80,25 @@ def check_vblk_wall_art() -> None:
 
     for sprite_id, row in rows.items():
         category = row["category"]
-        if category not in ("north_wall", "west_wall") or "lamp post" in row["source_description"].lower():
+        description = row["source_description"].lower()
+        if category not in ("north_wall", "west_wall") or "lamp post" in description:
             continue
         path = source_dir / f"tile_{sprite_id:03d}.bmp"
         if not path.is_file():
             raise RuntimeError(f"Missing generated wall source image: {path}")
-        with Image.open(path) as image:
-            image = image.convert("P")
-            if image.getpixel((16, image.height // 2)) == 255 and "doorway" not in row["source_description"].lower():
-                raise RuntimeError(f"Wall sprite {sprite_id} has a transparent centre")
-            if "doorway" in row["source_description"].lower():
-                description = row["source_description"].lower()
-                # In a left fragment only the left half remains; in a right
-                # fragment only the right half remains. The other half must
-                # be transparent so the entrance opening is not filled in.
-                transparent_x = range(18, 32) if "left part" in description else range(0, 14)
-                opaque_x = 5 if "left part" in description else 26
-                sample_y = image.height // 2
-                if any(image.getpixel((x, sample_y)) != 255 for x in transparent_x):
-                    raise RuntimeError(f"Doorway sprite {sprite_id} fills the entrance opening")
-                if image.getpixel((opaque_x, sample_y)) == 255:
-                    raise RuntimeError(f"Doorway sprite {sprite_id} is missing its wall jamb")
+        with Image.open(path) as source:
+            image = source.convert("P")
+            # Each map tile advances 32px along the wall. North uses the
+            # right half of the 64px canvas; west uses the left half.
+            visible_x = range(32, 64) if category == "north_wall" else range(0, 32)
+            transparent_x = range(0, 32) if category == "north_wall" else range(32, 64)
+            sample_y = image.height // 2
+            if all(image.getpixel((x, sample_y)) == 255 for x in visible_x):
+                raise RuntimeError(f"Wall sprite {sprite_id} has no visible wall face")
+            if any(image.getpixel((x, sample_y)) != 255 for x in transparent_x):
+                raise RuntimeError(
+                    f"Wall sprite {sprite_id} fills both halves of the projected tile"
+                )
 
 
 def check_vblk_dimensions(path: Path) -> None:
