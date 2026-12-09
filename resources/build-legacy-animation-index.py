@@ -78,33 +78,48 @@ def encode_rgba_sprite(image):
 def make_door_sprite(orientation, half):
     image = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    # A compact, readable placeholder portal. Entrance doors are two
-    # adjacent objects, so their leaves occupy opposite halves.
-    if orientation == "north":
-        frame = (8, 10, 55, 78)
-        split = 32
-    else:
-        frame = (13, 8, 50, 77)
-        split = 32
-    left, top, right, bottom = frame
-    draw.rectangle((left, top, right, bottom), fill=(54, 43, 35, 255), outline=(25, 29, 34, 255), width=3)
-    draw.rectangle((left + 5, top + 5, right - 5, bottom - 4), fill=(119, 78, 45, 255), outline=(207, 165, 105, 255), width=2)
-    if half == "left":
-        pane = (left + 7, top + 8, split - 1, bottom - 7)
-        draw.rectangle(pane, fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
-        draw.line((split - 2, top + 8, split - 2, bottom - 7), fill=(224, 188, 130, 255), width=2)
-        draw.ellipse((split - 7, (top + bottom) // 2, split - 3, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
-    elif half == "right":
-        pane = (split + 1, top + 8, right - 7, bottom - 7)
-        draw.rectangle(pane, fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
-        draw.line((split + 1, top + 8, split + 1, bottom - 7), fill=(224, 188, 130, 255), width=2)
-        draw.ellipse((split + 3, (top + bottom) // 2, split + 7, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
-    else:
-        draw.rectangle((left + 7, top + 8, right - 7, bottom - 7), fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
-        draw.line((left + 12, top + 18, right - 12, top + 18), fill=(207, 165, 105, 255), width=2)
-        draw.ellipse((right - 14, (top + bottom) // 2, right - 10, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
-    return image
 
+    if half in ("left", "right"):
+        # Entrance doors are two adjacent objects. Each animation must draw
+        # only one narrow leaf; drawing a full portal for each object creates
+        # two complete door frames side by side (as seen in the map test).
+        left, right = 21, 43
+        top, bottom = (10, 78) if orientation == "north" else (8, 77)
+        draw.rectangle((left, top, right, bottom), fill=(54, 43, 35, 255),
+                       outline=(25, 29, 34, 255), width=3)
+        draw.rectangle((left + 4, top + 5, right - 4, bottom - 4),
+                       fill=(119, 78, 45, 255),
+                       outline=(207, 165, 105, 255), width=2)
+        draw.rectangle((left + 7, top + 9, right - 7, bottom - 8),
+                       fill=(143, 94, 52, 255),
+                       outline=(69, 48, 34, 255), width=1)
+        draw.line((left + 8, top + 17, right - 8, top + 17),
+                  fill=(224, 188, 130, 255), width=2)
+        handle_x = right - 9 if half == "right" else left + 9
+        draw.ellipse((handle_x - 2, (top + bottom) // 2,
+                      handle_x + 2, (top + bottom) // 2 + 4),
+                     fill=(235, 205, 115, 255))
+    else:
+        # A regular room door is a single, full-width leaf.
+        if orientation == "north":
+            frame = (8, 10, 55, 78)
+        else:
+            frame = (13, 8, 50, 77)
+        left, top, right, bottom = frame
+        draw.rectangle(frame, fill=(54, 43, 35, 255),
+                       outline=(25, 29, 34, 255), width=3)
+        draw.rectangle((left + 5, top + 5, right - 5, bottom - 4),
+                       fill=(119, 78, 45, 255),
+                       outline=(207, 165, 105, 255), width=2)
+        draw.rectangle((left + 8, top + 9, right - 8, bottom - 8),
+                       fill=(143, 94, 52, 255),
+                       outline=(69, 48, 34, 255), width=1)
+        draw.line((left + 12, top + 18, right - 12, top + 18),
+                  fill=(207, 165, 105, 255), width=2)
+        draw.ellipse((right - 14, (top + bottom) // 2,
+                      right - 10, (top + bottom) // 2 + 4),
+                     fill=(235, 205, 115, 255))
+    return image
 
 def build():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
