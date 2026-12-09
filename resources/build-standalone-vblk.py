@@ -169,21 +169,32 @@ def make_outside_tile(sprite_id: int, desc: str) -> Image.Image:
     draw_floor(image, draw, fill, detail, style)
 
     if "corner" in lower or "edge" in lower:
-        # A visible path/grass transition. The source description states
-        # which material is the base and which material forms the transition.
+        # The 32x16 diamond has N=(16,0), E=(31,8), S=(16,15),
+        # W=(0,8), and centre=(16,8). Build each transition as a
+        # correctly oriented half/quarter of that diamond.
         overlay = color("grass") if "concrete tile" in lower else color("concrete")
-        if "south-west" in lower:
-            points = [(0, 8), (16, 8), (16, 15)]
-        elif "north-west" in lower:
-            points = [(0, 8), (16, 0), (16, 8)]
-        elif "north-east" in lower:
-            points = [(16, 0), (31, 8), (16, 8)]
-        elif "north" in lower:
-            points = [(0, 8), (16, 0), (31, 8), (16, 8)]
-        elif "west" in lower:
-            points = [(0, 8), (16, 0), (16, 15), (0, 8)]
+        if "corner" in lower:
+            corners = {
+                "north-west": [(0, 8), (16, 0), (16, 8)],
+                "north-east": [(16, 0), (31, 8), (16, 8)],
+                "south-east": [(16, 8), (31, 8), (16, 15)],
+                "south-west": [(0, 8), (16, 8), (16, 15)],
+            }
+            direction = next((name for name in corners if name in lower), None)
+            if direction is None:
+                raise ValueError(f"Unknown outside corner direction: {desc}")
+            points = corners[direction]
         else:
-            points = [(16, 8), (31, 8), (16, 15)]
+            edges = {
+                "north": [(0, 8), (16, 0), (31, 8), (16, 8)],
+                "east": [(16, 0), (31, 8), (16, 15), (16, 8)],
+                "south": [(0, 8), (16, 8), (31, 8), (16, 15)],
+                "west": [(0, 8), (16, 0), (16, 15), (16, 8)],
+            }
+            direction = next((name for name in edges if name in lower), None)
+            if direction is None:
+                raise ValueError(f"Unknown outside edge direction: {desc}")
+            points = edges[direction]
         draw.polygon(points, fill=overlay)
         draw.line(points + [points[0]], fill=color("concrete_light"))
     if "rocks" in lower:
