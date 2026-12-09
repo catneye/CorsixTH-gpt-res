@@ -412,9 +412,9 @@ def main() -> None:
         image = make_sprite(sprite_id, row)
         # CorsixTH map coordinates project one tile to a 64x32 diamond:
         # (x + 1, y) shifts by (32, 16), while (x, y + 1) shifts by
-        # (-32, 16). The drawing helpers above use a compact 32x16 canvas;
-        # upscale with nearest-neighbour so the generated footprint matches
-        # the engine's map geometry without changing the placeholder design.
+        # (-32, 16). Floor helpers draw a compact 32x16 diamond; wall helpers
+        # draw the corresponding 32px-wide sloped face at its full height.
+        # Upscale both with nearest-neighbour to match engine pixel geometry.
         image = image.resize(
             (image.width * 2, image.height * 2),
             Image.Resampling.NEAREST,
