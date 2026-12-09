@@ -13,6 +13,8 @@ Run from the repository root:
 from pathlib import Path
 import struct
 
+from PIL import Image, ImageDraw
+
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = (
     ROOT / "resources" / "standalone-pack" / "Graphics" / "build"
@@ -36,9 +38,9 @@ def i16(value):
     return struct.pack("<h", value)
 
 
-def make_frame():
-    # One element referencing the single fully transparent placeholder sprite.
-    element = u32(0) + i16(0) + i16(0) + bytes((0, 0)) + u16(0)
+def make_frame(sprite_index=0):
+    # One element referencing a sprite in the shared CTHG sprite table.
+    element = u32(sprite_index) + i16(-32) + i16(-76) + bytes((0, 0)) + u16(0)
     return b"FR" + u16(0) + u16(1) + element
 
 
@@ -51,16 +53,93 @@ def make_animation(index):
     )
 
 
+def encode_rgba_sprite(image):
+    pixels = list(image.convert("RGBA").getdata())
+    encoded = bytearray()
+    index = 0
+    while index < len(pixels):
+        alpha = pixels[index][3]
+        run_type = 2 if alpha == 0 else 0
+        run = 1
+        while index + run < len(pixels) and run < 63:
+            next_alpha = pixels[index + run][3]
+            if (run_type == 2 and next_alpha == 0) or (run_type == 0 and next_alpha == 255):
+                run += 1
+            else:
+                break
+        encoded.append((run_type << 6) | run)
+        if run_type == 0:
+            for red, green, blue, _ in pixels[index:index + run]:
+                encoded.extend((red, green, blue))
+        index += run
+    return bytes(encoded)
+
+
+def make_door_sprite(orientation, half):
+    image = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    # A compact, readable placeholder portal. Entrance doors are two
+    # adjacent objects, so their leaves occupy opposite halves.
+    if orientation == "north":
+        frame = (8, 10, 55, 78)
+        split = 32
+    else:
+        frame = (13, 8, 50, 77)
+        split = 32
+    left, top, right, bottom = frame
+    draw.rectangle((left, top, right, bottom), fill=(54, 43, 35, 255), outline=(25, 29, 34, 255), width=3)
+    draw.rectangle((left + 5, top + 5, right - 5, bottom - 4), fill=(119, 78, 45, 255), outline=(207, 165, 105, 255), width=2)
+    if half == "left":
+        pane = (left + 7, top + 8, split - 1, bottom - 7)
+        draw.rectangle(pane, fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
+        draw.line((split - 2, top + 8, split - 2, bottom - 7), fill=(224, 188, 130, 255), width=2)
+        draw.ellipse((split - 7, (top + bottom) // 2, split - 3, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
+    elif half == "right":
+        pane = (split + 1, top + 8, right - 7, bottom - 7)
+        draw.rectangle(pane, fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
+        draw.line((split + 1, top + 8, split + 1, bottom - 7), fill=(224, 188, 130, 255), width=2)
+        draw.ellipse((split + 3, (top + bottom) // 2, split + 7, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
+    else:
+        draw.rectangle((left + 7, top + 8, right - 7, bottom - 7), fill=(143, 94, 52, 255), outline=(69, 48, 34, 255), width=2)
+        draw.line((left + 12, top + 18, right - 12, top + 18), fill=(207, 165, 105, 255), width=2)
+        draw.ellipse((right - 14, (top + bottom) // 2, right - 10, (top + bottom) // 2 + 4), fill=(235, 205, 115, 255))
+    return image
+
+
 def build():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
-    # CTHG RGBA run type 2 means one fully transparent pixel.
-    sprite_data = bytes((0x81,))
-    sprite_block = (
-        b"SP" + u16(1) + u16(1) + u32(len(sprite_data)) + sprite_data
-    )
+    # Sprite zero is the shared transparent placeholder. The six door
+    # animation IDs below receive original placeholder artwork so entrances
+    # remain visible while the rest of the legacy index stays reserved.
+    sprite_images = [Image.new("RGBA", (1, 1), (0, 0, 0, 0))]
+    door_specs = {
+        104: ("north", "single"),
+        106: ("west", "single"),
+        308: ("north", "right"),
+        312: ("west", "right"),
+        316: ("north", "left"),
+        318: ("west", "left"),
+    }
+    door_sprite_ids = {}
+    for animation_id, (orientation, half) in door_specs.items():
+        door_sprite_ids[animation_id] = len(sprite_images)
+        sprite_images.append(make_door_sprite(orientation, half))
 
-    frame_blocks = [make_frame() for _ in range(LEGACY_ANIMATION_COUNT)]
+    sprite_blocks = []
+    sprite_data_total = 0
+    for image in sprite_images:
+        sprite_data = encode_rgba_sprite(image)
+        sprite_data_total += len(sprite_data)
+        sprite_blocks.append(
+            b"SP" + u16(image.width) + u16(image.height)
+            + u32(len(sprite_data)) + sprite_data
+        )
+
+    frame_blocks = [
+        make_frame(door_sprite_ids[index]) if index in door_sprite_ids else make_frame()
+        for index in range(LEGACY_ANIMATION_COUNT)
+    ]
     animation_blocks = [
         make_animation(index) for index in range(LEGACY_ANIMATION_COUNT)
     ]
@@ -70,12 +149,12 @@ def build():
         + u32(LEGACY_ANIMATION_COUNT)
         + u32(LEGACY_ANIMATION_COUNT)
         + u32(LEGACY_ANIMATION_COUNT)
-        + u32(1)
-        + u32(len(sprite_data))
+        + u32(len(sprite_blocks))
+        + u32(sprite_data_total)
     )
 
     payload = (
-        header + sprite_block
+        header + b"".join(sprite_blocks)
         + b"".join(frame_blocks)
         + b"".join(animation_blocks)
     )
@@ -84,6 +163,7 @@ def build():
     print(f"Wrote {OUTPUT} ({len(payload)} bytes)")
     print(f"Legacy animation IDs preserved: 0-{LEGACY_ANIMATION_COUNT - 1}")
     print("Placeholder sprite: 1x1 transparent RGBA")
+    print("Visible door placeholders: animations 104, 106, 308, 312, 316, 318")
 
 
 if __name__ == "__main__":
